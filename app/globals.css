@@ -7,6 +7,19 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: var(--font-sans);
+
+    /* CareSync brand tokens: usable as Tailwind classes, e.g. bg-care-surface */
+    --color-care-primary: var(--care-primary);
+    --color-care-primary-hover: var(--care-primary-hover);
+    --color-care-on-primary: var(--care-on-primary);
+    --color-care-secondary: var(--care-secondary);
+    --color-care-accent: var(--care-accent);
+    --color-care-background: var(--care-background);
+    --color-care-surface: var(--care-surface);
+    --color-care-text: var(--care-text);
+    --color-care-muted: var(--care-text-muted);
+    --color-care-border: var(--care-border);
+
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,72 +61,97 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    /* CareSync light palette (calm clinical teal + deep ink) */
+    --care-primary: #0f766e;
+    --care-primary-hover: #115e59;
+    --care-on-primary: #ffffff;
+    --care-secondary: #eaf7f5;
+    --care-accent: #ddf3f0;
+    --care-background: #fbfdfc;
+    --care-surface: #ffffff;
+    --care-text: #163235;
+    --care-text-muted: #5d7072;
+    --care-border: #d9e7e5;
+
+    /* shadcn semantic colors mapped to the CareSync palette */
+    --background: var(--care-background);
+    --foreground: var(--care-text);
+    --card: var(--care-surface);
+    --card-foreground: var(--care-text);
+    --popover: var(--care-surface);
+    --popover-foreground: var(--care-text);
+    --primary: var(--care-primary);
+    --primary-foreground: var(--care-on-primary);
+    --secondary: var(--care-secondary);
+    --secondary-foreground: var(--care-text);
+    --muted: var(--care-secondary);
+    --muted-foreground: var(--care-text-muted);
+    --accent: var(--care-accent);
+    --accent-foreground: var(--care-text);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --border: var(--care-border);
+    --input: var(--care-border);
+    --ring: var(--care-primary);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: var(--care-surface);
+    --sidebar-foreground: var(--care-text);
+    --sidebar-primary: var(--care-primary);
+    --sidebar-primary-foreground: var(--care-on-primary);
+    --sidebar-accent: var(--care-accent);
+    --sidebar-accent-foreground: var(--care-text);
+    --sidebar-border: var(--care-border);
+    --sidebar-ring: var(--care-primary);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    /* CareSync dark palette (same teal identity, accessible on dark surfaces) */
+    --care-primary: #5eead4;
+    --care-primary-hover: #2dd4bf;
+    --care-on-primary: #082f2d;
+    --care-secondary: #163b3a;
+    --care-accent: #1c4947;
+    --care-background: #0c191b;
+    --care-surface: #122427;
+    --care-text: #eef8f7;
+    --care-text-muted: #a7c2c0;
+    --care-border: #264547;
+
+    --background: var(--care-background);
+    --foreground: var(--care-text);
+    --card: var(--care-surface);
+    --card-foreground: var(--care-text);
+    --popover: var(--care-surface);
+    --popover-foreground: var(--care-text);
+    --primary: var(--care-primary);
+    --primary-foreground: var(--care-on-primary);
+    --secondary: var(--care-secondary);
+    --secondary-foreground: var(--care-text);
+    --muted: var(--care-secondary);
+    --muted-foreground: var(--care-text-muted);
+    --accent: var(--care-accent);
+    --accent-foreground: var(--care-text);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --border: var(--care-border);
+    --input: var(--care-border);
+    --ring: var(--care-primary);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --sidebar: var(--care-surface);
+    --sidebar-foreground: var(--care-text);
+    --sidebar-primary: var(--care-primary);
+    --sidebar-primary-foreground: var(--care-on-primary);
+    --sidebar-accent: var(--care-accent);
+    --sidebar-accent-foreground: var(--care-text);
+    --sidebar-border: var(--care-border);
+    --sidebar-ring: var(--care-primary);
 }
 
 @layer base {
@@ -125,5 +163,12 @@
     }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
     }
-}
+  }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+    }
+  }
