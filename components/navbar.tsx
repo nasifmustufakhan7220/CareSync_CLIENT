@@ -108,6 +108,7 @@ function NavActions({ isMobile = false, onNavigate }: NavActionsProps) {
               size: "lg",
               className: cn(
                 "h-10 px-4 text-sm font-medium",
+                action.variant === "outline" && "text-care-text",
                 action.variant === "default" && "hover:bg-care-primary-hover",
                 isMobile && "w-full"
               ),
