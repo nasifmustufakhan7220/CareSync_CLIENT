@@ -1,8 +1,17 @@
 "use client"
 
 import Link from "next/link"
-import { motion, useReducedMotion, type Variants } from "motion/react"
+import { motion, useReducedMotion } from "motion/react"
 import { Info } from "lucide-react"
+
+import {
+  fadeUpVariants,
+  interactiveVariants,
+  MOTION_INTERACTION_TRANSITION,
+  MOTION_VIEWPORT_TALL,
+  staggerContainerVariants,
+  staggerItemVariants,
+} from "@/lib/motion"
 
 // Only pathnames already used by the navbar's public navigation.
 const QUICK_LINKS = [
@@ -84,41 +93,18 @@ function CareSyncMark() {
 export default function Footer() {
   const shouldReduceMotion = Boolean(useReducedMotion())
 
-  // One shared viewport entrance: sections fade in one after another, only once.
-  const containerVariants: Variants = {
-    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 10 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: shouldReduceMotion ? 0 : 0.35,
-        ease: "easeOut",
-        staggerChildren: shouldReduceMotion ? 0 : 0.08,
-      },
-    },
-  }
-
-  const columnVariants: Variants = {
-    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 8 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: shouldReduceMotion ? 0 : 0.3, ease: "easeOut" },
-    },
-  }
-
   return (
     <footer className="overflow-x-clip border-t border-care-border bg-care-secondary/60">
       <motion.div
-        variants={containerVariants}
+        variants={staggerContainerVariants}
         initial="hidden"
         whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
+        viewport={MOTION_VIEWPORT_TALL}
         className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
       >
         <div className="grid gap-10 md:grid-cols-12 md:gap-8">
           {/* Brand + fixed health disclaimer */}
-          <motion.div variants={columnVariants} className="md:col-span-5 lg:col-span-5">
+          <motion.div variants={staggerItemVariants} className="md:col-span-5 lg:col-span-5">
             <Link
               href="/"
               aria-label="CareSync home"
@@ -146,14 +132,15 @@ export default function Footer() {
           </motion.div>
 
           {/* Quick navigation */}
-          <motion.div variants={columnVariants} className="md:col-span-3 lg:col-span-3">
+          <motion.div variants={staggerItemVariants} className="md:col-span-3 lg:col-span-3">
             <h2 className="text-sm font-semibold text-care-text">Quick Navigation</h2>
             <ul className="mt-4 flex flex-col gap-1">
               {QUICK_LINKS.map((link) => (
                 <motion.li
                   key={link.href}
+                  variants={fadeUpVariants}
                   whileHover={shouldReduceMotion ? undefined : { x: 3 }}
-                  transition={{ duration: 0.15, ease: "easeOut" }}
+                  transition={MOTION_INTERACTION_TRANSITION}
                 >
                   <Link
                     href={link.href}
@@ -167,7 +154,7 @@ export default function Footer() {
           </motion.div>
 
           {/* Social links */}
-          <motion.div variants={columnVariants} className="md:col-span-4 lg:col-span-4">
+          <motion.div variants={staggerItemVariants} className="md:col-span-4 lg:col-span-4">
             <h2 className="text-sm font-semibold text-care-text">Stay Connected</h2>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-care-muted">
               Follow CareSync for healthcare updates, specialist guidance, and platform news.
@@ -178,9 +165,10 @@ export default function Footer() {
                   key={label}
                   href={href}
                   aria-label={`CareSync on ${label}`}
-                  whileHover={shouldReduceMotion ? undefined : { y: -2, scale: 1.06 }}
-                  whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
-                  transition={{ duration: 0.15, ease: "easeOut" }}
+                  variants={interactiveVariants}
+                  initial="rest"
+                  whileHover={shouldReduceMotion ? undefined : "hover"}
+                  whileTap={shouldReduceMotion ? undefined : "tap"}
                   className="inline-flex size-10 items-center justify-center rounded-xl border border-care-border bg-care-surface text-care-muted transition-colors duration-150 hover:border-care-primary hover:bg-care-accent hover:text-care-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary focus-visible:ring-offset-2 focus-visible:ring-offset-care-background"
                 >
                   <Icon />

@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Menu, X } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
+import { overlayVariants, reducedOverlayVariants } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 // Single source of truth for navigation links. Both desktop and mobile menus use this list.
@@ -81,7 +82,7 @@ function NavLink({ label, href, isActive, isMobile = false, onNavigate }: NavLin
       onClick={onNavigate}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "inline-flex items-center font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary focus-visible:ring-offset-2 focus-visible:ring-offset-care-surface",
+        "inline-flex items-center font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary focus-visible:ring-offset-2 focus-visible:ring-offset-care-surface",
         isMobile ? "w-full rounded-xl px-3 py-3 text-base" : "rounded-lg px-3 py-2 text-sm",
         isActive
           ? "bg-care-accent text-care-primary"
@@ -191,7 +192,7 @@ export default function Navbar() {
           aria-expanded={isMenuOpen}
           aria-controls={isMenuOpen ? "mobile-navigation" : undefined}
           onClick={toggleMenu}
-          className="inline-flex size-10 items-center justify-center rounded-xl border border-care-border bg-care-surface text-care-text transition-colors duration-150 hover:bg-care-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary focus-visible:ring-offset-2 focus-visible:ring-offset-care-surface lg:hidden"
+          className="inline-flex size-10 items-center justify-center rounded-xl border border-care-border bg-care-surface text-care-text transition-colors duration-150 motion-reduce:transition-none hover:bg-care-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary focus-visible:ring-offset-2 focus-visible:ring-offset-care-surface lg:hidden"
         >
           {isMenuOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
         </button>
@@ -202,10 +203,10 @@ export default function Navbar() {
           <motion.div
             id="mobile-navigation"
             key="mobile-menu"
-            initial={shouldReduceMotion ? false : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: "easeOut" }}
+            variants={shouldReduceMotion ? reducedOverlayVariants : overlayVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
             className="border-t border-care-border bg-care-surface lg:hidden"
           >
             <nav aria-label="Mobile navigation" className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 sm:px-6">
