@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import Image from "next/image"
+import { usePathname, useRouter } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { Menu, X } from "lucide-react"
+import { AlertTriangle, ChevronDown, LayoutDashboard, LogOut, Menu, User, X } from "lucide-react"
 
+import { signOut, useSession } from "@/lib/auth-client"
 import { buttonVariants } from "@/components/ui/button"
 import { overlayVariants, reducedOverlayVariants } from "@/lib/motion"
 import type { NavActionsProps, NavBrandProps, NavLinkProps } from "@/lib/types"
@@ -25,8 +27,247 @@ const AUTH_LINKS = [
   { label: "Register", href: "/register", variant: "default" },
 ] as const
 
+// Exact friendly wording requested for an exhausted session-check rate limit.
+const SESSION_LIMIT_MESSAGE = "too many request and wait for  the 2 or more time"
+
 function isCurrentPath(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
+}
+
+// Shape of the signed-in user as exposed by Better Auth's session (see lib/auth-client.ts).
+type NavbarUser = {
+  name: string
+  email: string
+  image?: string | null
+  role?: string
+}
+
+// Role is stored server-side ("PATIENT" | "OPERATOR" | "ADMIN", default "PATIENT").
+function getDashboardHref(role: string | undefined) {
+  if (role === "ADMIN") return "/dashboard/admin"
+  if (role === "OPERATOR") return "/dashboard/operator"
+  return "/dashboard/patient"
+}
+
+function getRoleLabel(role: string | undefined) {
+  if (role === "ADMIN") return "Admin"
+  if (role === "OPERATOR") return "Doctor / Operator"
+  return "Patient"
+}
+
+// First letters of the first two name words; falls back to the email prefix.
+function getUserInitials(user: NavbarUser) {
+  const parts = (user.name?.trim() ? user.name : user.email).trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return "?"
+  return parts
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("")
+}
+
+// Profile picture when available, otherwise initials on a branded tile.
+function UserAvatar({ user }: { user: NavbarUser }) {
+  // Remember which URL failed so a blocked avatar (e.g. Google hotlink protection)
+  // falls back to initials instead of showing a broken image. Keyed by src, so a
+  // different account/avatar still gets its own attempt.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+
+  if (user.image && failedSrc !== user.image) {
+    const imageSrc = user.image
+    // unoptimized: avatar URLs are Google/ImgBB/user supplied, so do not let the optimizer fetch arbitrary hosts.
+    // no-referrer: Google profile photos can be blocked when a referrer is sent.
+    return (
+      <Image
+        src={imageSrc}
+        alt=""
+        width={36}
+        height={36}
+        unoptimized
+        referrerPolicy="no-referrer"
+        onError={() => setFailedSrc(imageSrc)}
+        className="size-9 shrink-0 rounded-full object-cover"
+      />
+    )
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-care-primary text-sm font-semibold text-white"
+    >
+      {getUserInitials(user)}
+    </span>
+  )
+}
+
+const profileMenuItemClassName =
+  "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-care-text transition-colors duration-150 motion-reduce:transition-none hover:bg-care-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary"
+
+// Desktop profile dropdown: trigger + animated menu with dashboard, profile, and logout.
+function ProfileDropdown({ user }: { user: NavbarUser }) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const shouldReduceMotion = useReducedMotion()
+  // Store which route opened the menu; a route change closes it automatically.
+  const [openPath, setOpenPath] = useState<string | null>(null)
+  const isOpen = openPath === pathname
+  const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  // Close on outside click or Escape while the menu is open.
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setOpenPath(null)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenPath(null)
+        triggerRef.current?.focus()
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown)
+    document.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown)
+      document.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [isOpen])
+
+  async function handleSignOut() {
+    setOpenPath(null)
+    try {
+      await signOut()
+    } finally {
+      router.push("/")
+      router.refresh()
+    }
+  }
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-controls="profile-menu"
+        onClick={() => setOpenPath(isOpen ? null : pathname)}
+        className="inline-flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1 transition-colors duration-150 motion-reduce:transition-none hover:bg-care-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary focus-visible:ring-offset-2 focus-visible:ring-offset-care-surface"
+      >
+        <UserAvatar user={user} />
+        <span className="hidden max-w-32 truncate text-sm font-medium text-care-text xl:block">
+          {user.name}
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            "size-4 shrink-0 text-care-muted transition-transform duration-200 motion-reduce:transition-none",
+            isOpen && "rotate-180"
+          )}
+        />
+      </button>
+
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            id="profile-menu"
+            role="menu"
+            aria-label="Profile"
+            variants={shouldReduceMotion ? reducedOverlayVariants : overlayVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="absolute top-full right-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-2xl border border-care-border bg-care-surface shadow-lg"
+          >
+            <div className="flex items-center gap-3 border-b border-care-border px-4 py-3">
+              <UserAvatar user={user} />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-care-text">{user.name}</p>
+                <p className="truncate text-xs text-care-muted">{user.email}</p>
+              </div>
+              <span className="ml-auto inline-flex shrink-0 rounded-full bg-care-accent px-2 py-0.5 text-xs font-medium text-care-primary">
+                {getRoleLabel(user.role)}
+              </span>
+            </div>
+
+            <div className="p-2">
+              <Link
+                href={getDashboardHref(user.role)}
+                role="menuitem"
+                className={profileMenuItemClassName}
+              >
+                <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
+                My Dashboard
+              </Link>
+              <Link href="/dashboard/profile" role="menuitem" className={profileMenuItemClassName}>
+                <User className="size-4 shrink-0" aria-hidden="true" />
+                My Profile
+              </Link>
+              <div className="my-2 border-t border-care-border" aria-hidden="true" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleSignOut}
+                className={cn(profileMenuItemClassName, "text-care-primary")}
+              >
+                <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                Logout
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+// Mobile authenticated section: user row plus full-width menu actions (no dropdown overflow risk).
+function MobileUserActions({ user, onNavigate }: { user: NavbarUser; onNavigate?: () => void }) {
+  const router = useRouter()
+
+  async function handleSignOut() {
+    onNavigate?.()
+    try {
+      await signOut()
+    } finally {
+      router.push("/")
+      router.refresh()
+    }
+  }
+
+  const mobileItemClassName =
+    "flex w-full items-center gap-2.5 rounded-xl px-3 py-3 text-left text-base font-medium text-care-text transition-colors duration-150 motion-reduce:transition-none hover:bg-care-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary"
+
+  return (
+    <div>
+      <div className="flex items-center gap-3 px-3 py-2">
+        <UserAvatar user={user} />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-care-text">{user.name}</p>
+          <p className="truncate text-xs text-care-muted">{user.email}</p>
+        </div>
+        <span className="ml-auto inline-flex shrink-0 rounded-full bg-care-accent px-2 py-0.5 text-xs font-medium text-care-primary">
+          {getRoleLabel(user.role)}
+        </span>
+      </div>
+      <Link href={getDashboardHref(user.role)} onClick={onNavigate} className={mobileItemClassName}>
+        <LayoutDashboard className="size-5 shrink-0" aria-hidden="true" />
+        My Dashboard
+      </Link>
+      <Link href="/dashboard/profile" onClick={onNavigate} className={mobileItemClassName}>
+        <User className="size-5 shrink-0" aria-hidden="true" />
+        My Profile
+      </Link>
+      <button type="button" onClick={handleSignOut} className={cn(mobileItemClassName, "text-care-primary")}>
+        <LogOut className="size-5 shrink-0" aria-hidden="true" />
+        Logout
+      </button>
+    </div>
+  )
 }
 
 // Original CareSync mark: a calm healthcare pulse inside a rounded teal tile.
@@ -117,8 +358,18 @@ export default function Navbar() {
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null)
   const [isScrolled, setIsScrolled] = useState(false)
   const toggleButtonRef = useRef<HTMLButtonElement>(null)
+  const {
+    data: session,
+    isPending: isSessionLoading,
+    error: sessionError,
+    refetch: refetchSession,
+  } = useSession()
+  const currentUser = session?.user ?? null
+  // Track the exact error the user dismissed, so a later 429 can show the notice again.
+  const [dismissedError, setDismissedError] = useState<unknown>(null)
   const shouldReduceMotion = useReducedMotion()
   const isMenuOpen = openMenuPath === pathname
+  const showSessionWarning = sessionError?.status === 429 && dismissedError !== sessionError
 
   // Add a subtle border and shadow once the page is scrolled.
   useEffect(() => {
@@ -170,7 +421,13 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden lg:flex">
-          <NavActions />
+          {isSessionLoading ? (
+            <div className="size-11" aria-hidden="true" />
+          ) : currentUser ? (
+            <ProfileDropdown user={currentUser} />
+          ) : (
+            <NavActions />
+          )}
         </div>
 
         <button
@@ -185,6 +442,41 @@ export default function Navbar() {
           {isMenuOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
         </button>
       </div>
+
+      {/* Friendly, non-blocking notice when the session-check rate limit is exhausted. */}
+      <AnimatePresence initial={false}>
+        {showSessionWarning && (
+          <motion.div
+            key="session-rate-limit"
+            role="alert"
+            variants={shouldReduceMotion ? reducedOverlayVariants : overlayVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="border-t border-amber-200 bg-amber-50 text-amber-950"
+          >
+            <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5 text-sm sm:px-6 lg:px-8">
+              <AlertTriangle className="size-4 shrink-0 text-amber-700" aria-hidden="true" />
+              <p className="min-w-0 flex-1 font-medium">{SESSION_LIMIT_MESSAGE}</p>
+              <button
+                type="button"
+                onClick={() => void refetchSession()}
+                className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-amber-900 underline-offset-2 transition-colors duration-150 motion-reduce:transition-none hover:bg-amber-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700"
+              >
+                Try again
+              </button>
+              <button
+                type="button"
+                aria-label="Dismiss notice"
+                onClick={() => setDismissedError(sessionError)}
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-amber-800 transition-colors duration-150 motion-reduce:transition-none hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence initial={false}>
         {isMenuOpen && (
@@ -208,7 +500,11 @@ export default function Navbar() {
                 />
               ))}
               <div className="mt-3 border-t border-care-border pt-4">
-                <NavActions isMobile onNavigate={closeMenu} />
+                {isSessionLoading ? null : currentUser ? (
+                  <MobileUserActions user={currentUser} onNavigate={closeMenu} />
+                ) : (
+                  <NavActions isMobile onNavigate={closeMenu} />
+                )}
               </div>
             </nav>
           </motion.div>
