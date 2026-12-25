@@ -89,3 +89,36 @@ export type HowItWorksStepCardProps = {
   shouldReduceMotion: boolean
   isLast: boolean
 }
+
+export type TrustMetric = {
+  id: string
+  value: string
+  label: string
+  note: string
+  icon: LucideIcon
+}
+
+export type Testimonial = {
+  id: string
+  patientName: string
+  avatarUrl: string | null
+  rating: number
+  feedback: string
+  doctorName: string
+  specialty: string
+}
+
+export type TrustMetricsFeedbackProps = {
+  metrics?: readonly TrustMetric[]
+  testimonials?: readonly Testimonial[]
+}
+
+export type MetricCardProps = {
+  metric: TrustMetric
+  index: number
+  shouldReduceMotion: boolean
+}
+
+export type TestimonialCardProps = {
+  testimonial: Testimonial
+}
