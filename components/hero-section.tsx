@@ -15,6 +15,7 @@ import {
   staggerItemVariants,
 } from "@/lib/motion"
 import { cn } from "@/lib/utils"
+import { heroSearchSchema } from "@/lib/validation/search.schema"
 
 // Six departments confirmed in D-013. No specialty or city data is invented here.
 const DEPARTMENTS = [
@@ -99,11 +100,13 @@ export default function HeroSection() {
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const params = new URLSearchParams()
-    if (department) params.set("department", department)
+    // UX-only validation (length/trim); the server re-validates on the API.
+    const parsed = heroSearchSchema.safeParse({ department, location })
+    if (!parsed.success) return
 
-    const city = location.trim()
-    if (city) params.set("location", city)
+    const params = new URLSearchParams()
+    if (parsed.data.department) params.set("department", parsed.data.department)
+    if (parsed.data.location) params.set("location", parsed.data.location)
 
     const query = params.toString()
     router.push(query ? `/find-specialists?${query}` : "/find-specialists")
@@ -198,6 +201,7 @@ export default function HeroSection() {
                   <input
                     id="hero-location"
                     type="text"
+                    maxLength={100}
                     value={location}
                     onChange={(event) => setLocation(event.target.value)}
                     placeholder="Enter city or area"
