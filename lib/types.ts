@@ -70,3 +70,22 @@ export type NavActionsProps = {
 export type NavBrandProps = {
   onNavigate?: () => void
 }
+
+export type HowItWorksStep = {
+  id: string
+  stepNumber: string
+  title: string
+  description: string
+  icon: LucideIcon
+}
+
+export type HowItWorksSectionProps = {
+  steps?: readonly HowItWorksStep[]
+}
+
+export type HowItWorksStepCardProps = {
+  step: HowItWorksStep
+  index: number
+  shouldReduceMotion: boolean
+  isLast: boolean
+}
