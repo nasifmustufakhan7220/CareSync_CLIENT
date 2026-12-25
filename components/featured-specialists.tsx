@@ -2,11 +2,12 @@
 
 import Image from "next/image"
 import { motion, useReducedMotion } from "motion/react"
-import { ArrowRight, BadgeCheck, Clock3, Star, Stethoscope } from "lucide-react"
+import { ArrowRight, BadgeCheck, MapPin, Star, Stethoscope } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
-import { getFeaturedDoctors, MOCK_DOCTORS } from "@/lib/doctors"
-import type { DoctorAvatarProps, DoctorCardProps, FeaturedSpecialistsProps } from "@/lib/types"
+import { getTopFeaturedMedicalSpecialistsHandler } from "@/lib/server/top-featured"
+import type { FeaturedSpecialistsProps } from "@/lib/types"
+import type { FeaturedMedicalSpecialist } from "@/lib/validation/featured-specialists.schema"
 import {
   avatarRevealVariants,
   cardRevealVariants,
@@ -26,10 +27,23 @@ import {
   sectionRevealVariants,
 } from "@/lib/motion"
 import { cn } from "@/lib/utils"
+import { useEffect, useState } from "react"
 
-// Turn "Dr. Farhana Rahman" into "FR" for the initial-based avatar.
+type DoctorAvatarProps = {
+  doctor: FeaturedMedicalSpecialist
+  shouldReduceMotion: boolean
+}
+
+type DoctorCardProps = DoctorAvatarProps & {
+  index: number
+}
+
+// Turn a doctor's name into initials for the fallback avatar.
 function getInitials(fullName: string): string {
-  const parts = fullName.replace(/^Dr\.\s*/i, "").trim().split(/\s+/)
+  const parts = fullName
+    .replace(/^Dr\.\s*/i, "")
+    .trim()
+    .split(/\s+/)
   const first = parts[0]?.[0] ?? ""
   const last = parts.length > 1 ? parts[parts.length - 1][0] : ""
   return (first + last).toUpperCase()
@@ -39,9 +53,15 @@ function DoctorAvatar({ doctor, shouldReduceMotion }: DoctorAvatarProps) {
   const hoverProps = shouldReduceMotion ? undefined : MOTION_AVATAR_HOVER
 
   return (
-    <div className="relative flex h-32 w-full items-center justify-center overflow-hidden bg-linear-to-br from-care-accent to-care-secondary">
-      <div aria-hidden="true" className="absolute -top-8 -right-8 size-28 rounded-full bg-care-surface/50" />
-      <div aria-hidden="true" className="absolute -bottom-10 -left-6 size-24 rounded-full bg-care-surface/35" />
+    <div className="relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden bg-linear-to-br from-care-accent to-care-secondary">
+      <div
+        aria-hidden="true"
+        className="absolute -top-8 -right-8 size-28 rounded-full bg-care-surface/50"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute -bottom-10 -left-6 size-24 rounded-full bg-care-surface/35"
+      />
 
       {/* The visual reveals with the card, then zooms gently on direct hover. */}
       {doctor.imageUrl ? (
@@ -52,7 +72,7 @@ function DoctorAvatar({ doctor, shouldReduceMotion }: DoctorAvatarProps) {
         >
           <Image
             src={doctor.imageUrl}
-            alt={doctor.fullName}
+            alt={doctor.name}
             fill
             sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 30vw"
             className="object-cover"
@@ -64,13 +84,13 @@ function DoctorAvatar({ doctor, shouldReduceMotion }: DoctorAvatarProps) {
           whileHover={hoverProps}
           className="relative flex size-16 items-center justify-center rounded-2xl border border-care-border bg-care-surface text-xl font-semibold text-care-primary shadow-sm"
         >
-          {getInitials(doctor.fullName)}
+          {getInitials(doctor.name)}
         </motion.div>
       )}
 
       <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-care-surface/90 px-2.5 py-1 text-xs font-medium text-care-primary">
         <Stethoscope className="size-3.5" aria-hidden="true" />
-        {doctor.specialty}
+        {doctor.specialtyTitle ?? doctor.department ?? "Medical Specialist"}
       </span>
 
       <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full border border-care-border bg-care-surface px-2.5 py-1 text-xs font-semibold text-care-primary">
@@ -105,28 +125,45 @@ function DoctorCard({ doctor, index, shouldReduceMotion }: DoctorCardProps) {
       <DoctorAvatar doctor={doctor} shouldReduceMotion={shouldReduceMotion} />
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-lg font-semibold tracking-tight text-care-text">{doctor.fullName}</h3>
-        <p className="mt-1 text-sm text-care-muted">{doctor.qualifications}</p>
-        <p className="mt-1 text-xs text-care-muted">{doctor.experienceYears} years of experience</p>
+        <h3 className="text-lg font-semibold tracking-tight text-care-text">
+          {doctor.name}
+        </h3>
+        {doctor.clinicAffiliation && (
+          <p className="mt-1 text-sm text-care-muted">
+            {doctor.clinicAffiliation}
+          </p>
+        )}
 
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <span className="inline-flex items-center gap-1.5 font-semibold text-care-text">
-            <Star className="size-4 fill-amber-500 text-amber-500" aria-hidden="true" />
+            <Star
+              className="size-4 fill-amber-500 text-amber-500"
+              aria-hidden="true"
+            />
             {doctor.rating.toFixed(1)}
-            <span className="font-normal text-care-muted">({doctor.reviewCount} reviews)</span>
+            <span className="font-normal text-care-muted">
+              ({doctor.reviewCount} reviews)
+            </span>
           </span>
         </div>
 
-        <div className="mt-3 flex items-center gap-1.5 text-xs text-care-muted">
-          <Clock3 className="size-3.5 shrink-0 text-care-primary" aria-hidden="true" />
-          <span>{doctor.availability}</span>
-        </div>
+        {doctor.city && (
+          <div className="mt-3 flex items-center gap-1.5 text-xs text-care-muted">
+            <MapPin
+              className="size-3.5 shrink-0 text-care-primary"
+              aria-hidden="true"
+            />
+            <span>{doctor.city}</span>
+          </div>
+        )}
 
         <div className="mt-auto border-t border-care-border pt-4">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-sm text-care-muted">Consultation fee</span>
             <span className="font-semibold text-care-text">
-              BDT {doctor.consultationFeeBdt.toLocaleString("en-US")}
+              {doctor.consultationFeeBdt === null
+                ? "Not listed"
+                : `BDT ${doctor.consultationFeeBdt.toLocaleString("en-US")}`}
             </span>
           </div>
 
@@ -135,7 +172,9 @@ function DoctorCard({ doctor, index, shouldReduceMotion }: DoctorCardProps) {
             type="button"
             aria-disabled="true"
             variants={fadeInVariants}
-            whileHover={shouldReduceMotion ? undefined : MOTION_INTERACTION_HOVER}
+            whileHover={
+              shouldReduceMotion ? undefined : MOTION_INTERACTION_HOVER
+            }
             whileTap={shouldReduceMotion ? undefined : MOTION_INTERACTION_TAP}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
@@ -151,11 +190,41 @@ function DoctorCard({ doctor, index, shouldReduceMotion }: DoctorCardProps) {
 }
 
 export default function FeaturedSpecialists({
-  doctors = MOCK_DOCTORS,
   limit = 6,
 }: FeaturedSpecialistsProps) {
+  const [featuredDoctors, setFeaturedDoctors] = useState<
+    FeaturedMedicalSpecialist[]
+  >([]);
+  const [isLoading, setIsLoading] = useState(true)
+  const [hasError, setHasError] = useState(false)
+
+  useEffect(() => {
+    let isActive = true
+
+    const loadFeaturedDoctors = async () => {
+      try {
+        const doctors = await getTopFeaturedMedicalSpecialistsHandler()
+        if (isActive) setFeaturedDoctors(doctors)
+          console.log("Featured doctors loaded:", doctors)
+      } catch {
+        if (isActive) setHasError(true)
+      } finally {
+        if (isActive) setIsLoading(false)
+      }
+    }
+
+    void loadFeaturedDoctors()
+
+    return () => {
+      isActive = false
+    }
+  }, [])
+
   const shouldReduceMotion = Boolean(useReducedMotion())
-  const featuredDoctors = getFeaturedDoctors(doctors, limit)
+  const visibleFeaturedDoctors = featuredDoctors.slice(
+    0,
+    Math.max(0, Math.min(limit, 6))
+  )
 
   return (
     <section
@@ -181,14 +250,17 @@ export default function FeaturedSpecialists({
               Trusted care from top-rated specialists
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-care-muted sm:text-base">
-              Meet verified doctors with the highest patient ratings, ready to help you book the right consultation.
+              Meet verified doctors with the highest patient ratings, ready to
+              help you book the right consultation.
             </p>
           </div>
 
           <motion.a
             href="/find-specialists"
             variants={fadeInVariants}
-            whileHover={shouldReduceMotion ? undefined : MOTION_INTERACTION_HOVER}
+            whileHover={
+              shouldReduceMotion ? undefined : MOTION_INTERACTION_HOVER
+            }
             whileTap={shouldReduceMotion ? undefined : MOTION_INTERACTION_TAP}
             className={cn(
               buttonVariants({ variant: "default" }),
@@ -200,9 +272,32 @@ export default function FeaturedSpecialists({
           </motion.a>
         </motion.div>
 
-        {featuredDoctors.length > 0 ? (
+        {isLoading ? (
+          <motion.p
+            role="status"
+            variants={fadeUpVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={MOTION_VIEWPORT_ONCE}
+            className="mt-10 rounded-2xl border border-care-border bg-care-surface p-8 text-center text-sm text-care-muted"
+          >
+            Loading featured specialists...
+          </motion.p>
+        ) : hasError ? (
+          <motion.p
+            role="alert"
+            variants={fadeUpVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={MOTION_VIEWPORT_ONCE}
+            className="mt-10 rounded-2xl border border-care-border bg-care-surface p-8 text-center text-sm text-care-muted"
+          >
+            Featured specialists could not be loaded right now. Please try again
+            later.
+          </motion.p>
+        ) : visibleFeaturedDoctors.length > 0 ? (
           <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredDoctors.map((doctor, index) => (
+            {visibleFeaturedDoctors.map((doctor, index) => (
               <DoctorCard
                 key={doctor.id}
                 doctor={doctor}
@@ -213,6 +308,7 @@ export default function FeaturedSpecialists({
           </div>
         ) : (
           <motion.p
+            role="status"
             variants={fadeUpVariants}
             initial="hidden"
             whileInView="visible"
@@ -230,7 +326,7 @@ export default function FeaturedSpecialists({
           viewport={MOTION_VIEWPORT_ONCE}
           className="mt-6 text-xs text-care-muted"
         >
-          Demo profiles for preview; live specialist data will appear when the backend API is connected.
+          Ratings are based on feedback from completed appointments.
         </motion.p>
       </div>
     </section>
