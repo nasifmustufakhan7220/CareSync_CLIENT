@@ -75,7 +75,10 @@ export default function RegisterForm() {
 
   async function handleGoogle() {
     setFormError(null);
-    const { error } = await signIn.social({ provider: "google", callbackURL: "/" });
+    const { error } = await signIn.social({
+      provider: "google",
+      callbackURL: `${window.location.origin}/`,
+    });
     if (error) {
       setFormError("Google sign-up is not available right now. Please use the form below.");
     }
