@@ -5,7 +5,8 @@ import { motion, useReducedMotion } from "motion/react"
 import { ArrowRight, BadgeCheck, Clock3, Star, Stethoscope } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
-import { getFeaturedDoctors, MOCK_DOCTORS, type Doctor } from "@/lib/doctors"
+import { getFeaturedDoctors, MOCK_DOCTORS } from "@/lib/doctors"
+import type { DoctorAvatarProps, DoctorCardProps, FeaturedSpecialistsProps } from "@/lib/types"
 import {
   avatarRevealVariants,
   cardRevealVariants,
@@ -26,12 +27,6 @@ import {
 } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
-// Optional props keep the UI ready for API data without changing the component.
-type FeaturedSpecialistsProps = {
-  doctors?: readonly Doctor[]
-  limit?: number
-}
-
 // Turn "Dr. Farhana Rahman" into "FR" for the initial-based avatar.
 function getInitials(fullName: string): string {
   const parts = fullName.replace(/^Dr\.\s*/i, "").trim().split(/\s+/)
@@ -40,13 +35,7 @@ function getInitials(fullName: string): string {
   return (first + last).toUpperCase()
 }
 
-function DoctorAvatar({
-  doctor,
-  shouldReduceMotion,
-}: {
-  doctor: Doctor
-  shouldReduceMotion: boolean
-}) {
+function DoctorAvatar({ doctor, shouldReduceMotion }: DoctorAvatarProps) {
   const hoverProps = shouldReduceMotion ? undefined : MOTION_AVATAR_HOVER
 
   return (
@@ -90,12 +79,6 @@ function DoctorAvatar({
       </span>
     </div>
   )
-}
-
-type DoctorCardProps = {
-  doctor: Doctor
-  index: number
-  shouldReduceMotion: boolean
 }
 
 function DoctorCard({ doctor, index, shouldReduceMotion }: DoctorCardProps) {

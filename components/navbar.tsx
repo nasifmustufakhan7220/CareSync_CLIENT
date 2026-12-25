@@ -8,6 +8,7 @@ import { Menu, X } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
 import { overlayVariants, reducedOverlayVariants } from "@/lib/motion"
+import type { NavActionsProps, NavBrandProps, NavLinkProps } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 // Single source of truth for navigation links. Both desktop and mobile menus use this list.
@@ -23,19 +24,6 @@ const AUTH_LINKS = [
   { label: "Login", href: "/login", variant: "outline" },
   { label: "Register", href: "/register", variant: "default" },
 ] as const
-
-type NavLinkProps = {
-  label: string
-  href: string
-  isActive: boolean
-  isMobile?: boolean
-  onNavigate?: () => void
-}
-
-type NavActionsProps = {
-  isMobile?: boolean
-  onNavigate?: () => void
-}
 
 function isCurrentPath(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
@@ -58,7 +46,7 @@ function CareSyncMark() {
 }
 
 // Reusable brand link shown in both desktop and mobile headers.
-function NavBrand({ onNavigate }: { onNavigate?: () => void }) {
+function NavBrand({ onNavigate }: NavBrandProps) {
   return (
     <Link
       href="/"

@@ -1,17 +1,10 @@
-import type { LucideIcon } from "lucide-react"
 import { Baby, Bone, Brain, HeartPulse, ScanFace, Stethoscope } from "lucide-react"
+
+import type { Specialty } from "@/lib/types"
 
 // Client-side mock specialty data for the Home Page "Browse by Specialty" section.
 // No backend/API calls here. When the backend is ready, replace MOCK_SPECIALTIES
 // with fetched Specialty[] data (same shape) and keep the UI component unchanged.
-
-export type Specialty = {
-  id: string
-  // Display name and the department value used by existing /find-specialists?department=...
-  name: string
-  description: string
-  icon: LucideIcon
-}
 
 // Exactly the six departments confirmed in D-013 / assignment.
 // Names match the Hero search values so navigation stays consistent.

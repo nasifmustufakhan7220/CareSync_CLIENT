@@ -1,0 +1,72 @@
+import type { LucideIcon } from "lucide-react"
+
+// Central TypeScript types for the CareSync client.
+// Add new shared app types here and import them from "@/lib/types".
+
+export type VerificationStatus = "Verified" | "Pending"
+
+export type Doctor = {
+  id: string
+  fullName: string
+  specialty: string
+  qualifications: string
+  experienceYears: number
+  consultationFeeBdt: number
+  rating: number
+  reviewCount: number
+  verificationStatus: VerificationStatus
+  isTopRated: boolean
+  availability: string
+  imageUrl: string | null
+}
+
+export type Specialty = {
+  id: string
+  // Display name and the department value used by existing /find-specialists?department=...
+  name: string
+  description: string
+  icon: LucideIcon
+}
+
+export type FeaturedSpecialistsProps = {
+  doctors?: readonly Doctor[]
+  limit?: number
+}
+
+export type DoctorCardProps = {
+  doctor: Doctor
+  index: number
+  shouldReduceMotion: boolean
+}
+
+export type DoctorAvatarProps = {
+  doctor: Doctor
+  shouldReduceMotion: boolean
+}
+
+export type BrowseBySpecialtyProps = {
+  specialties?: readonly Specialty[]
+}
+
+export type SpecialtyCardProps = {
+  specialty: Specialty
+  index: number
+  shouldReduceMotion: boolean
+}
+
+export type NavLinkProps = {
+  label: string
+  href: string
+  isActive: boolean
+  isMobile?: boolean
+  onNavigate?: () => void
+}
+
+export type NavActionsProps = {
+  isMobile?: boolean
+  onNavigate?: () => void
+}
+
+export type NavBrandProps = {
+  onNavigate?: () => void
+}

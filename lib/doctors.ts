@@ -1,22 +1,7 @@
 // Client-side mock doctor data and reusable eligibility logic (no backend calls).
 // When the API is ready, replace MOCK_DOCTORS with fetched Doctor[] and keep getFeaturedDoctors().
 
-export type VerificationStatus = "Verified" | "Pending"
-
-export type Doctor = {
-  id: string
-  fullName: string
-  specialty: string
-  qualifications: string
-  experienceYears: number
-  consultationFeeBdt: number
-  rating: number
-  reviewCount: number
-  verificationStatus: VerificationStatus
-  isTopRated: boolean
-  availability: string
-  imageUrl: string | null
-}
+import type { Doctor } from "@/lib/types"
 
 // Realistic fictional records for the demo. Fees are in BDT (D-010).
 // Includes eligible, over-limit eligible, and ineligible records to verify both filters.

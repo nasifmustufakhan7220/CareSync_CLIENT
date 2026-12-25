@@ -4,7 +4,8 @@ import Link from "next/link"
 import { motion, useReducedMotion } from "motion/react"
 import { ArrowRight } from "lucide-react"
 
-import { getSpecialties, MOCK_SPECIALTIES, type Specialty } from "@/lib/specialties"
+import { getSpecialties, MOCK_SPECIALTIES } from "@/lib/specialties"
+import type { BrowseBySpecialtyProps, SpecialtyCardProps } from "@/lib/types"
 import {
   avatarRevealVariants,
   cardRevealVariants,
@@ -20,17 +21,6 @@ import {
   MOTION_VIEWPORT_ONCE,
   sectionRevealVariants,
 } from "@/lib/motion"
-
-// Optional props keep the section ready for backend/API data without redesign.
-type BrowseBySpecialtyProps = {
-  specialties?: readonly Specialty[]
-}
-
-type SpecialtyCardProps = {
-  specialty: Specialty
-  index: number
-  shouldReduceMotion: boolean
-}
 
 function SpecialtyCard({ specialty, index, shouldReduceMotion }: SpecialtyCardProps) {
   const Icon = specialty.icon
