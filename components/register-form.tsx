@@ -3,13 +3,19 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { signIn, signUp } from "@/lib/auth-client";
-import { fadeUpVariants } from "@/lib/motion";
-import { registerSchema, type RegisterInput } from "@/lib/validation/register.schema";
+import { fadeUpVariants, overlayVariants, reducedOverlayVariants } from "@/lib/motion";
+import {
+  DEPARTMENTS,
+  operatorFieldsSchema,
+  registerSchema,
+  type RegisterInput,
+} from "@/lib/validation/register.schema";
 
 type FormErrors = Partial<Record<keyof RegisterInput, string>>;
 
@@ -18,12 +24,19 @@ const inputClassName =
 
 export default function RegisterForm() {
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const [values, setValues] = useState<RegisterInput>({
     name: "",
     email: "",
     password: "",
     role: "PATIENT",
     image: "",
+    department: "",
+    specialtyTitle: "",
+    bmdcLicenseNumber: "",
+    consultationFeeBdt: "",
+    clinicAffiliation: "",
+    city: "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -34,6 +47,18 @@ export default function RegisterForm() {
     return (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       setValues((previous) => ({ ...previous, [field]: event.target.value }));
       setErrors((previous) => ({ ...previous, [field]: undefined }));
+      // Changing role should not keep stale operator-field errors visible.
+      if (field === "role") {
+        setErrors((previous) => ({
+          ...previous,
+          department: undefined,
+          specialtyTitle: undefined,
+          bmdcLicenseNumber: undefined,
+          consultationFeeBdt: undefined,
+          clinicAffiliation: undefined,
+          city: undefined,
+        }));
+      }
     };
   }
 
@@ -51,6 +76,34 @@ export default function RegisterForm() {
         }
       }
       setErrors(fieldErrors);
+      toast.error("Please fix the highlighted fields and try again.");
+      return;
+    }
+
+    // For an Operator, parse the six extra fields separately so the fee becomes a
+    // number and text values are trimmed before they are sent to the server.
+    const operatorData =
+      parsed.data.role === "OPERATOR"
+        ? operatorFieldsSchema.safeParse({
+            department: values.department,
+            specialtyTitle: values.specialtyTitle,
+            bmdcLicenseNumber: values.bmdcLicenseNumber,
+            consultationFeeBdt: values.consultationFeeBdt,
+            clinicAffiliation: values.clinicAffiliation,
+            city: values.city,
+          })
+        : null;
+
+    if (operatorData && !operatorData.success) {
+      const fieldErrors: FormErrors = {};
+      for (const issue of operatorData.error.issues) {
+        const field = issue.path[0];
+        if (typeof field === "string" && !(field in fieldErrors)) {
+          fieldErrors[field as keyof RegisterInput] = issue.message;
+        }
+      }
+      setErrors(fieldErrors);
+      toast.error("Please complete all Doctor/Operator details correctly.");
       return;
     }
 
@@ -61,14 +114,22 @@ export default function RegisterForm() {
       password: parsed.data.password,
       image: parsed.data.image || undefined,
       role: parsed.data.role,
+      ...(operatorData?.success ? operatorData.data : {}),
     });
     setLoading(false);
 
     if (error) {
-      setFormError(error.message ?? "Could not create your account. Please try again.");
+      const message = error.message ?? "Could not create your account. Please try again.";
+      setFormError(message);
+      toast.error(message);
       return;
     }
 
+    toast.success(
+      parsed.data.role === "OPERATOR"
+        ? "Account created successfully. Welcome, Doctor/Operator! Your profile is pending admin approval."
+        : "Account created successfully. Welcome to CareSync!",
+    );
     router.push("/");
     router.refresh();
   }
@@ -80,7 +141,9 @@ export default function RegisterForm() {
       callbackURL: `${window.location.origin}/`,
     });
     if (error) {
-      setFormError("Google sign-up is not available right now. Please use the form below.");
+      const message = "Google sign-up is not available right now. Please use the form below.";
+      setFormError(message);
+      toast.error(message);
     }
   }
 
@@ -195,6 +258,148 @@ export default function RegisterForm() {
           </p>
           {errors.role ? <p className="mt-1 text-sm text-destructive">{errors.role}</p> : null}
         </div>
+
+        <AnimatePresence initial={false}>
+          {values.role === "OPERATOR" ? (
+            <motion.div
+              key="operator-fields"
+              variants={prefersReducedMotion ? reducedOverlayVariants : overlayVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="space-y-4 rounded-xl border border-border bg-muted/40 p-4"
+            >
+              <div>
+                <p className="text-sm font-medium text-foreground">Doctor / Operator details</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  These details are required for Doctor/Operator accounts.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="register-department" className="mb-1.5 block text-sm font-medium text-foreground">
+                  Department
+                </label>
+                <select
+                  id="register-department"
+                  value={values.department ?? ""}
+                  onChange={handleChange("department")}
+                  aria-invalid={!!errors.department}
+                  className={inputClassName}
+                >
+                  <option value="" disabled>
+                    Select department
+                  </option>
+                  {DEPARTMENTS.map((department) => (
+                    <option key={department} value={department}>
+                      {department}
+                    </option>
+                  ))}
+                </select>
+                {errors.department ? (
+                  <p className="mt-1 text-sm text-destructive">{errors.department}</p>
+                ) : null}
+              </div>
+
+              <div>
+                <label htmlFor="register-specialty-title" className="mb-1.5 block text-sm font-medium text-foreground">
+                  Speciality Title
+                </label>
+                <input
+                  id="register-specialty-title"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="e.g. Interventional Cardiologist"
+                  value={values.specialtyTitle ?? ""}
+                  onChange={handleChange("specialtyTitle")}
+                  aria-invalid={!!errors.specialtyTitle}
+                  className={inputClassName}
+                />
+                {errors.specialtyTitle ? (
+                  <p className="mt-1 text-sm text-destructive">{errors.specialtyTitle}</p>
+                ) : null}
+              </div>
+
+              <div>
+                <label htmlFor="register-bmdc" className="mb-1.5 block text-sm font-medium text-foreground">
+                  BMDC/License Number
+                </label>
+                <input
+                  id="register-bmdc"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="e.g. BMDC-12345"
+                  value={values.bmdcLicenseNumber ?? ""}
+                  onChange={handleChange("bmdcLicenseNumber")}
+                  aria-invalid={!!errors.bmdcLicenseNumber}
+                  className={inputClassName}
+                />
+                {errors.bmdcLicenseNumber ? (
+                  <p className="mt-1 text-sm text-destructive">{errors.bmdcLicenseNumber}</p>
+                ) : null}
+              </div>
+
+              <div>
+                <label htmlFor="register-fee" className="mb-1.5 block text-sm font-medium text-foreground">
+                  Consultation Fee (BDT)
+                </label>
+                <input
+                  id="register-fee"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={100000}
+                  step={1}
+                  autoComplete="off"
+                  placeholder="e.g. 1500"
+                  value={values.consultationFeeBdt ?? ""}
+                  onChange={handleChange("consultationFeeBdt")}
+                  aria-invalid={!!errors.consultationFeeBdt}
+                  className={inputClassName}
+                />
+                {errors.consultationFeeBdt ? (
+                  <p className="mt-1 text-sm text-destructive">{errors.consultationFeeBdt}</p>
+                ) : null}
+              </div>
+
+              <div>
+                <label htmlFor="register-clinic" className="mb-1.5 block text-sm font-medium text-foreground">
+                  Clinic Affiliation
+                </label>
+                <input
+                  id="register-clinic"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="e.g. Square Hospital"
+                  value={values.clinicAffiliation ?? ""}
+                  onChange={handleChange("clinicAffiliation")}
+                  aria-invalid={!!errors.clinicAffiliation}
+                  className={inputClassName}
+                />
+                {errors.clinicAffiliation ? (
+                  <p className="mt-1 text-sm text-destructive">{errors.clinicAffiliation}</p>
+                ) : null}
+              </div>
+
+              <div>
+                <label htmlFor="register-city" className="mb-1.5 block text-sm font-medium text-foreground">
+                  City
+                </label>
+                <input
+                  id="register-city"
+                  type="text"
+                  autoComplete="address-level2"
+                  placeholder="e.g. Dhaka"
+                  value={values.city ?? ""}
+                  onChange={handleChange("city")}
+                  aria-invalid={!!errors.city}
+                  className={inputClassName}
+                />
+                {errors.city ? <p className="mt-1 text-sm text-destructive">{errors.city}</p> : null}
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
 
         <div>
           <label htmlFor="register-image" className="mb-1.5 block text-sm font-medium text-foreground">

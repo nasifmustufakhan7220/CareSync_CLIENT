@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { signIn } from "@/lib/auth-client";
@@ -45,6 +46,7 @@ export default function LoginForm() {
         }
       }
       setErrors(fieldErrors);
+      toast.error("Please fix the highlighted fields and try again.");
       return;
     }
 
@@ -56,10 +58,14 @@ export default function LoginForm() {
     setLoading(false);
 
     if (error) {
-      setFormError(error.message ?? "Could not log in. Please check your email and password.");
+      const message =
+        error.message ?? "Could not log in. Please check your email and password.";
+      setFormError(message);
+      toast.error(message);
       return;
     }
 
+    toast.success("Logged in successfully. Welcome back to CareSync!");
     router.push("/");
     router.refresh();
   }
@@ -71,7 +77,9 @@ export default function LoginForm() {
       callbackURL: `${window.location.origin}/`,
     });
     if (error) {
-      setFormError("Google login is not available right now. Please use the form below.");
+      const message = "Google login is not available right now. Please use the form below.";
+      setFormError(message);
+      toast.error(message);
     }
   }
 

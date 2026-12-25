@@ -6,6 +6,7 @@ import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { AlertTriangle, ChevronDown, LayoutDashboard, LogOut, Menu, User, X } from "lucide-react"
+import { toast } from "sonner"
 
 import { signOut, useSession } from "@/lib/auth-client"
 import { buttonVariants } from "@/components/ui/button"
@@ -140,7 +141,14 @@ function ProfileDropdown({ user }: { user: NavbarUser }) {
   async function handleSignOut() {
     setOpenPath(null)
     try {
-      await signOut()
+      const { error } = await signOut()
+      if (error) {
+        toast.error(error.message ?? "Could not log out right now. Please try again.")
+      } else {
+        toast.success("Logged out successfully. See you again soon!")
+      }
+    } catch {
+      toast.error("Could not log out right now. Please try again.")
     } finally {
       router.push("/")
       router.refresh()
@@ -232,7 +240,14 @@ function MobileUserActions({ user, onNavigate }: { user: NavbarUser; onNavigate?
   async function handleSignOut() {
     onNavigate?.()
     try {
-      await signOut()
+      const { error } = await signOut()
+      if (error) {
+        toast.error(error.message ?? "Could not log out right now. Please try again.")
+      } else {
+        toast.success("Logged out successfully. See you again soon!")
+      }
+    } catch {
+      toast.error("Could not log out right now. Please try again.")
     } finally {
       router.push("/")
       router.refresh()

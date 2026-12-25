@@ -12,6 +12,14 @@ export const authClient = createAuthClient({
         role: {
           type: ["PATIENT", "OPERATOR", "ADMIN"],
         },
+        // Operator-only fields declared for typed signUp / session responses.
+        // required: false matches the server so Patient signup needs only the base fields.
+        department: { type: "string", required: false },
+        specialtyTitle: { type: "string", required: false },
+        bmdcLicenseNumber: { type: "string", required: false },
+        consultationFeeBdt: { type: "number", required: false },
+        clinicAffiliation: { type: "string", required: false },
+        city: { type: "string", required: false },
       },
     }),
   ],
