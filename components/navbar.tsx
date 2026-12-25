@@ -47,7 +47,7 @@ type NavbarUser = {
 function getDashboardHref(role: string | undefined) {
   if (role === "ADMIN") return "/dashboard/admin"
   if (role === "OPERATOR") return "/dashboard/operator"
-  return "/dashboard/patient"
+  return "/dashboard/patient/my-appointments"
 }
 
 function getRoleLabel(role: string | undefined) {

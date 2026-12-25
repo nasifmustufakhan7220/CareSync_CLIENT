@@ -20,6 +20,12 @@ export const authClient = createAuthClient({
         consultationFeeBdt: { type: "number", required: false },
         clinicAffiliation: { type: "string", required: false },
         city: { type: "string", required: false },
+        // Returned as session data, but assigned only by the server.
+        status: {
+          type: ["PENDING", "ACCEPTED", "REJECTED", "SUSPENDED"],
+          required: false,
+          input: false,
+        },
       },
     }),
   ],
