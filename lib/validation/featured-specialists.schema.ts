@@ -10,6 +10,7 @@ export const featuredMedicalSpecialistItemSchema = z
     clinicAffiliation: z.string().nullable(),
     city: z.string().nullable(),
     consultationFeeBdt: z.number().finite().nonnegative().nullable(),
+    experienceYears: z.number().int().nonnegative().nullable(),
     rating: z.number().finite().min(1).max(5),
     reviewCount: z.number().int().positive(),
     status: z.literal("ACCEPTED"),

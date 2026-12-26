@@ -3,7 +3,14 @@
 import Image from "next/image"
 import Link from "next/link"
 import { motion, useReducedMotion } from "motion/react"
-import { ArrowLeft, ArrowRight, MapPin, Star, Stethoscope } from "lucide-react"
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  MapPin,
+  Star,
+  Stethoscope,
+} from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
 import { DEPARTMENTS } from "@/lib/validation/register.schema"
@@ -70,8 +77,13 @@ function buildPageHref(query: AllDoctorsSearchQuery, page: number): string {
   return `/find-specialists?${params.toString()}`
 }
 
-function DoctorImage({ doctor }: { doctor: AllDoctorItem }) {
-  const shouldReduceMotion = Boolean(useReducedMotion())
+function DoctorImage({
+  doctor,
+  shouldReduceMotion,
+}: {
+  doctor: AllDoctorItem
+  shouldReduceMotion: boolean
+}) {
   const hoverProps = shouldReduceMotion ? undefined : MOTION_AVATAR_HOVER
 
   return (
@@ -100,15 +112,25 @@ function DoctorImage({ doctor }: { doctor: AllDoctorItem }) {
           />
         </motion.div>
       ) : (
-        <motion.span
+        <motion.div
           variants={avatarRevealVariants}
           whileHover={hoverProps}
           className="relative flex size-16 items-center justify-center rounded-2xl border border-care-border bg-care-surface text-xl font-semibold text-care-primary shadow-sm"
           aria-hidden="true"
         >
           {getInitials(doctor.name)}
-        </motion.span>
+        </motion.div>
       )}
+
+      <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-care-surface/90 px-2.5 py-1 text-xs font-medium text-care-primary">
+        <Stethoscope className="size-3.5" aria-hidden="true" />
+        {doctor.specialtyTitle ?? doctor.department ?? "Medical Specialist"}
+      </span>
+
+      <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full border border-care-border bg-care-surface px-2.5 py-1 text-xs font-semibold text-care-primary">
+        <BadgeCheck className="size-3.5" aria-hidden="true" />
+        Verified
+      </span>
     </div>
   )
 }
@@ -134,12 +156,12 @@ function DoctorCard({ doctor, index, shouldReduceMotion }: DoctorCardProps) {
       }}
       className="flex h-full flex-col overflow-hidden rounded-2xl border border-care-border bg-care-surface shadow-sm transition-[box-shadow,border-color] hover:border-care-primary/40 hover:shadow-lg motion-reduce:transition-none"
     >
-      <DoctorImage doctor={doctor} />
+      <DoctorImage doctor={doctor} shouldReduceMotion={shouldReduceMotion} />
 
       <div className="flex flex-1 flex-col p-5">
-        <h2 className="text-lg font-semibold tracking-tight text-care-text">
+        <h3 className="text-lg font-semibold tracking-tight text-care-text">
           {doctor.name}
-        </h2>
+        </h3>
         {specialty && (
           <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-care-muted">
             <Stethoscope className="size-3.5 text-care-primary" aria-hidden="true" />
@@ -203,8 +225,7 @@ function DoctorCard({ doctor, index, shouldReduceMotion }: DoctorCardProps) {
               "mt-4 w-full border-care-border bg-care-background text-care-text hover:bg-care-accent hover:text-care-primary"
             )}
           >
-            Instant Booking
-            <ArrowRight className="size-4" aria-hidden="true" />
+            View Profile
           </MotionLink>
         </div>
       </div>

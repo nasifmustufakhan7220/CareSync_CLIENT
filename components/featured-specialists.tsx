@@ -105,6 +105,8 @@ function DoctorAvatar({ doctor, shouldReduceMotion }: DoctorAvatarProps) {
 }
 
 function DoctorCard({ doctor, index, shouldReduceMotion }: DoctorCardProps) {
+  const specialty = doctor.specialtyTitle ?? doctor.department
+
   return (
     <motion.article
       // Explicit initial/whileInView on the card itself: string gesture labels on a
@@ -131,23 +133,39 @@ function DoctorCard({ doctor, index, shouldReduceMotion }: DoctorCardProps) {
         <h3 className="text-lg font-semibold tracking-tight text-care-text">
           {doctor.name}
         </h3>
+        {specialty && (
+          <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-care-muted">
+            <Stethoscope
+              className="size-3.5 text-care-primary"
+              aria-hidden="true"
+            />
+            {specialty}
+          </p>
+        )}
+        {doctor.department && doctor.specialtyTitle && (
+          <p className="mt-1 text-xs text-care-muted">{doctor.department}</p>
+        )}
         {doctor.clinicAffiliation && (
-          <p className="mt-1 text-sm text-care-muted">
+          <p className="mt-2 text-sm text-care-muted">
             {doctor.clinicAffiliation}
           </p>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        {doctor.experienceYears !== null && (
+          <p className="mt-2 text-xs text-care-muted">
+            {doctor.experienceYears} years of experience
+          </p>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="inline-flex items-center gap-1.5 font-semibold text-care-text">
             <Star
               className="size-4 fill-amber-500 text-amber-500"
               aria-hidden="true"
             />
             {doctor.rating.toFixed(1)}
-            <span className="font-normal text-care-muted">
-              ({doctor.reviewCount} reviews)
-            </span>
           </span>
+          <span className="text-care-muted">({doctor.reviewCount} reviews)</span>
         </div>
 
         {doctor.city && (
@@ -170,22 +188,19 @@ function DoctorCard({ doctor, index, shouldReduceMotion }: DoctorCardProps) {
             </span>
           </div>
 
-          {/* Inactive placeholder until a real doctor profile route exists. */}
-          <motion.button
-            type="button"
-            aria-disabled="true"
-            variants={fadeInVariants}
+          <MotionLink
+            href={`/all-doctors/${doctor.id}`}
             whileHover={
               shouldReduceMotion ? undefined : MOTION_INTERACTION_HOVER
             }
             whileTap={shouldReduceMotion ? undefined : MOTION_INTERACTION_TAP}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
-              "mt-4 w-full cursor-default border-care-border bg-care-background text-care-text hover:bg-care-accent hover:text-care-primary"
+              "mt-4 w-full border-care-border bg-care-background text-care-text hover:bg-care-accent hover:text-care-primary"
             )}
           >
             View Profile
-          </motion.button>
+          </MotionLink>
         </div>
       </div>
     </motion.article>
@@ -208,7 +223,6 @@ export default function FeaturedSpecialists({
       try {
         const doctors = await getTopFeaturedMedicalSpecialistsHandler()
         if (isActive) setFeaturedDoctors(doctors)
-          console.log("Featured doctors loaded:", doctors)
       } catch {
         if (isActive) setHasError(true)
       } finally {
