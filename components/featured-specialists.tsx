@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import Link from "next/link"
 import { motion, useReducedMotion } from "motion/react"
 import { ArrowRight, BadgeCheck, MapPin, Star, Stethoscope } from "lucide-react"
 
@@ -29,6 +30,8 @@ import {
 import { cn } from "@/lib/utils"
 import { useEffect, useState } from "react"
 
+const MotionLink = motion.create(Link)
+
 type DoctorAvatarProps = {
   doctor: FeaturedMedicalSpecialist
   shouldReduceMotion: boolean
@@ -53,7 +56,7 @@ function DoctorAvatar({ doctor, shouldReduceMotion }: DoctorAvatarProps) {
   const hoverProps = shouldReduceMotion ? undefined : MOTION_AVATAR_HOVER
 
   return (
-    <div className="relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden bg-linear-to-br from-care-accent to-care-secondary">
+    <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-linear-to-br from-care-accent to-care-secondary">
       <div
         aria-hidden="true"
         className="absolute -top-8 -right-8 size-28 rounded-full bg-care-surface/50"
@@ -255,7 +258,7 @@ export default function FeaturedSpecialists({
             </p>
           </div>
 
-          <motion.a
+          <MotionLink
             href="/find-specialists"
             variants={fadeInVariants}
             whileHover={
@@ -269,7 +272,7 @@ export default function FeaturedSpecialists({
           >
             View All Doctors
             <ArrowRight className="size-4" aria-hidden="true" />
-          </motion.a>
+          </MotionLink>
         </motion.div>
 
         {isLoading ? (
