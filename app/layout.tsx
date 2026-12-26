@@ -2,8 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 import { Toaster } from "sonner"
 
 import "./globals.css"
-import Navbar from "@/components/navbar"
-import Footer from "@/components/footer"
+import SiteChrome from "@/components/site-chrome"
 import { ThemeProvider } from "@/components/theme-provider"
 import { MotionProvider } from "@/components/motion-provider"
 import { cn } from "@/lib/utils";
@@ -29,9 +28,9 @@ export default function RootLayout({
       <body>
         <MotionProvider>
           <ThemeProvider>
-            <Navbar />
+            <SiteChrome placement="top" />
             {children}
-            <Footer />
+            <SiteChrome placement="bottom" />
             <Toaster position="top-right" closeButton />
           </ThemeProvider>
         </MotionProvider>

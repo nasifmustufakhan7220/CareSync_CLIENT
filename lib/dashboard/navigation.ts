@@ -1,0 +1,91 @@
+import {
+  BadgeCheck,
+  CalendarClock,
+  CalendarDays,
+  ChartNoAxesCombined,
+  ChartPie,
+  CreditCard,
+  LayoutDashboard,
+  ReceiptText,
+  Settings,
+  UserRound,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+
+export type DashboardRole = "PATIENT" | "OPERATOR" | "ADMIN";
+
+export interface DashboardNavigationItem {
+  label: string;
+  // A null destination means this page does not exist in the client yet.
+  // The sidebar will show it as unavailable instead of inventing a route.
+  href: string | null;
+  icon: LucideIcon;
+}
+
+export interface DashboardNavigation {
+  roleLabel: string;
+  items: DashboardNavigationItem[];
+}
+
+// The only role-to-sidebar mapping used by the dashboard shell.
+// Keep unavailable destinations as null until their pages and routes exist.
+export const DASHBOARD_NAVIGATION: Record<DashboardRole, DashboardNavigation> = {
+  PATIENT: {
+    roleLabel: "Patient",
+    items: [
+      { label: "Dashboard Overview", href: null, icon: LayoutDashboard },
+      {
+        label: "My Appointments",
+        href: "/dashboard/patient/my-appointments",
+        icon: CalendarDays,
+      },
+      {
+        label: "Payment History",
+        href: "/dashboard/patient/payment-history",
+        icon: CreditCard,
+      },
+      { label: "Profile Settings", href: null, icon: UserRound },
+    ],
+  },
+  OPERATOR: {
+    roleLabel: "Doctor / Operator",
+    items: [
+      { label: "Dashboard Overview", href: null, icon: LayoutDashboard },
+      {
+        label: "Manage Schedule & Slots",
+        href: "/dashboard/operator",
+        icon: CalendarClock,
+      },
+      { label: "My Patients Queue", href: null, icon: UsersRound },
+      { label: "Analytics & Earnings", href: null, icon: ChartNoAxesCombined },
+      { label: "Profile Settings", href: null, icon: UserRound },
+    ],
+  },
+  ADMIN: {
+    roleLabel: "Admin",
+    items: [
+      { label: "Dashboard Overview", href: null, icon: LayoutDashboard },
+      {
+        label: "Doctor Verification & Management",
+        href: null,
+        icon: BadgeCheck,
+      },
+      { label: "Global Overview Analytics", href: null, icon: ChartPie },
+      { label: "Transaction Audit", href: null, icon: ReceiptText },
+      { label: "Profile Settings", href: null, icon: Settings },
+    ],
+  },
+};
+
+// Return navigation only for a role the application explicitly supports.
+// Missing or unexpected roles must never fall back to another role's menu.
+export function getDashboardNavigation(
+  role: string | undefined,
+): DashboardNavigation | null {
+  if (role === "PATIENT" || role === "OPERATOR" || role === "ADMIN") {
+    return DASHBOARD_NAVIGATION[role];
+  }
+
+  return null;
+}
