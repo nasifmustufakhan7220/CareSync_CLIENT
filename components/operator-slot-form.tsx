@@ -47,7 +47,13 @@ function formatFee(fee: number) {
   return `BDT ${fee.toLocaleString("en-BD")}`;
 }
 
-export default function OperatorSlotForm({ sessionUserId }: { sessionUserId: string }) {
+interface OperatorSlotFormProps {
+  sessionUserId: string;
+  // Optional: called once with the slot the server just created (never on failure).
+  onCreated?: (slot: CreatedOperatorSlot) => void;
+}
+
+export default function OperatorSlotForm({ sessionUserId, onCreated }: OperatorSlotFormProps) {
   const [values, setValues] = useState<FormValues>(EMPTY_VALUES);
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -98,8 +104,10 @@ export default function OperatorSlotForm({ sessionUserId }: { sessionUserId: str
 
     // Step 2: send only the five allowed fields with the session's Bearer JWT.
     setLoading(true);
+    let newSlot: CreatedOperatorSlot | null = null;
     try {
       const slot = await createOperatorSlot(parsed.data, sessionUserId);
+      newSlot = slot;
       setCreatedSlot(slot);
       setValues(EMPTY_VALUES);
       setErrors({});
@@ -114,6 +122,10 @@ export default function OperatorSlotForm({ sessionUserId }: { sessionUserId: str
     } finally {
       setLoading(false);
     }
+
+    // Step 3: tell the parent only after a successful POST. This runs outside the
+    // try/catch so a problem in the parent's callback is never shown as a failed creation.
+    if (newSlot) onCreated?.(newSlot);
   }
 
   return (
