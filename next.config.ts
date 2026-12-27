@@ -1,6 +1,20 @@
 import type { NextConfig } from "next";
 
+// The real Express server. Server-only (no NEXT_PUBLIC_ prefix), read at build time.
+const API_PROXY_TARGET = (
+  process.env.API_PROXY_TARGET ?? "http://localhost:5000"
+).replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
+  // Browser calls /api/auth/* and /api/v1/* on the client's own domain, and
+  // Next.js forwards them to the server. The browser then sees the auth cookies
+  // as first-party cookies of the client site, so login works in every browser.
+  async rewrites() {
+    return [
+      { source: "/api/auth/:path*", destination: `${API_PROXY_TARGET}/api/auth/:path*` },
+      { source: "/api/v1/:path*", destination: `${API_PROXY_TARGET}/api/v1/:path*` },
+    ];
+  },
   images: {
     remotePatterns: [
       {
