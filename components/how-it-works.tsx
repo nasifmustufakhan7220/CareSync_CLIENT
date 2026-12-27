@@ -113,7 +113,7 @@ export default function HowItWorks({ steps = HOW_IT_WORKS_STEPS }: HowItWorksSec
             {/* Soft horizontal guide behind desktop cards (visual sequence cue). */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-[4.5rem] right-[12%] left-[12%] hidden h-px bg-care-border lg:block"
+              className="pointer-events-none absolute top-18 right-[12%] left-[12%] hidden h-px bg-care-border lg:block"
             />
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
