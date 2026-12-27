@@ -8,6 +8,7 @@ import {
   type CreateBookingResponse,
   type DoctorProfile,
 } from "@/lib/validation/doctor-profile.schema"
+import { clearBearerToken, getBearerToken } from "@/lib/api/auth-token"
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_BETTER_AUTH_URL ?? "http://localhost:5000"
@@ -108,23 +109,30 @@ function getBookingErrorMessage(status: number): string {
 // Auth uses the existing Better Auth cookie session; Bearer JWT transport will be
 // aligned here once the backend booking contract is approved (D-023).
 export async function createBooking(
+  sessionUserId: string,
   input: CreateBookingRequest
 ): Promise<CreateBookingResponse> {
-  const payload = createBookingRequestSchema.parse(input)
+  const payload = createBookingRequestSchema.parse(input);
+  const token = await getBearerToken(sessionUserId); // Assume this function retrieves the JWT for the user
 
-  const response = await fetch(`${API_BASE_URL}/api/appointments`, {
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/booking/createBooking`, {
     method: "POST",
     cache: "no-store",
     credentials: "include",
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(payload),
   })
 
   if (!response.ok) {
-    throw new BookingApiError(response.status, getBookingErrorMessage(response.status))
+    if(response.status === 401){
+      clearBearerToken(); // Clear the cached token if unauthorized
+    }
+    throw new BookingApiError(response.status, getBookingErrorMessage(response.status));
   }
 
   return createBookingResponseSchema.parse(await response.json())

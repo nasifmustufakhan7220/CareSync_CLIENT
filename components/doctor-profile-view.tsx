@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -345,6 +345,8 @@ function BookingPanel({
   const [symptoms, setSymptoms] = useState("")
   const [medicalHistory, setMedicalHistory] = useState("")
   const [submitState, setSubmitState] = useState<SubmitState>("idle")
+  // Updates instantly (unlike state), so a fast double-click cannot send two bookings.
+  const isSubmittingRef = useRef(false)
   const [bookingError, setBookingError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -393,10 +395,12 @@ function BookingPanel({
   const selectedSlot =
     slots.find((slot) => slot.id === selectedSlotId && slot.isAvailable) ?? null
 
-  // Primary Symptoms / Reason for Visit is required before continuing.
+  // The button is enabled as soon as a slot is selected. Contact Phone and
+  // Primary Symptoms / Reason for Visit are checked when it is clicked.
+  const hasPhone = contactPhone.trim().length > 0
   const hasSymptoms = symptoms.trim().length > 0
   const canContinue =
-    Boolean(selectedSlot) && hasSymptoms && submitState !== "submitting"
+    Boolean(selectedSlot) && submitState !== "submitting" && submitState !== "success"
 
   const headerFee = selectedSlot
     ? selectedSlot.consultationFeeBdt
@@ -410,8 +414,16 @@ function BookingPanel({
   }
 
   async function handleContinueToPayment() {
-    if (!selectedSlot || !hasSymptoms) return
+    if (!selectedSlot || isSubmittingRef.current) return
     setBookingError(null)
+
+    if (!hasPhone || !hasSymptoms) {
+      const message = "Please enter your contact phone and primary symptoms to continue."
+      setBookingError(message)
+      setSubmitState("error")
+      toast.error(message)
+      return
+    }
 
     if (isSessionLoading) {
       toast.info("Checking your sign-in status. Please try again in a moment.")
@@ -423,15 +435,20 @@ function BookingPanel({
       return
     }
 
+    isSubmittingRef.current = true
     setSubmitState("submitting")
     try {
-      const result = await createBooking({
+       await createBooking(session.user.id,{
         slotId: selectedSlot.id,
         consultationMode: selectedSlot.mode,
+        contactPhone,
+        symptoms,
+        medicalHistory,
       })
       setSubmitState("success")
       toast.success("Booking created. Redirecting to secure payment...")
-      window.location.assign(result.checkoutUrl)
+      setReloadKey((value) => value + 1)
+      // window.location.assign(result.checkoutUrl)
     } catch (error) {
       const message =
         error instanceof Error
@@ -447,6 +464,9 @@ function BookingPanel({
         setSelectedSlotId(null)
         reloadSlots()
       }
+    } finally {
+      // Request finished (success or error): allow the next attempt.
+      isSubmittingRef.current = false
     }
   }
 
@@ -598,7 +618,7 @@ function BookingPanel({
               <div
                 role="group"
                 aria-labelledby="slot-list-label"
-                className="mt-3 max-h-[22rem] space-y-2.5 overflow-y-auto overscroll-contain p-1"
+                className="mt-3 max-h-88 space-y-2.5 overflow-y-auto overscroll-contain p-1"
               >
                 {slots.map((slot, index) => {
                   const isSelected = selectedSlot?.id === slot.id

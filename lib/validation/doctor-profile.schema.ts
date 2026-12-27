@@ -42,13 +42,16 @@ export const createBookingRequestSchema = z
   .object({
     slotId: z.string().min(1),
     consultationMode: consultationModeSchema,
+    contactPhone: z.string().min(1),
+    symptoms: z.string().min(1),
+    medicalHistory: z.string().optional(),
   })
   .strict()
 
 export const createBookingResponseSchema = z
   .object({
     appointmentId: z.string().min(1),
-    checkoutUrl: z.string().url(),
+    message: z.string().min(1),
   })
   .strict()
 
