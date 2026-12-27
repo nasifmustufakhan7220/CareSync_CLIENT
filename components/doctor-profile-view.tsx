@@ -43,7 +43,6 @@ import {
   MOTION_VIEWPORT_ONCE,
   overlayVariants,
   reducedOverlayVariants,
-  scaleInVariants,
 } from "@/lib/motion"
 import type {
   AvailableSlot,
@@ -67,9 +66,11 @@ type SlotsState =
 
 type SubmitState = "idle" | "submitting" | "success" | "error"
 
-type ModeFilter = "ALL" | ConsultationMode
-
 const MotionLink = motion.create(Link)
+
+// Matches the care-* input styling used in this panel.
+const fieldClassName =
+  "w-full rounded-xl border border-care-border bg-care-background px-4 py-3 text-sm text-care-text placeholder:text-care-muted transition-[border-color,box-shadow] motion-reduce:transition-none focus-visible:border-care-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary/30 disabled:opacity-60"
 const EMPTY_SLOTS: AvailableSlot[] = []
 
 const actionClassName =
@@ -337,9 +338,12 @@ function BookingPanel({
 
   const [reloadKey, setReloadKey] = useState(0)
   const [slotsState, setSlotsState] = useState<SlotsState>({ status: "loading" })
-  const [modeFilter, setModeFilter] = useState<ModeFilter>("ALL")
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null)
+  // Booking details shown in the form (UI only for now: the booking API does not
+  // accept these fields yet, so they are not sent anywhere).
+  const [contactPhone, setContactPhone] = useState("")
+  const [symptoms, setSymptoms] = useState("")
+  const [medicalHistory, setMedicalHistory] = useState("")
   const [submitState, setSubmitState] = useState<SubmitState>("idle")
   const [bookingError, setBookingError] = useState<string | null>(null)
 
@@ -372,89 +376,41 @@ function BookingPanel({
     setReloadKey((value) => value + 1)
   }
 
+  // Every returned slot, in date then start-time order (the API already sorts;
+  // sorting again keeps the list stable if that ever changes).
   const slots = useMemo(
-    () => (slotsState.status === "ready" ? slotsState.slots : EMPTY_SLOTS),
+    () =>
+      slotsState.status === "ready"
+        ? [...slotsState.slots].sort(
+            (a, b) =>
+              a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)
+          )
+        : EMPTY_SLOTS,
     [slotsState]
   )
 
-  const availableModes = useMemo(() => {
-    const modes = new Set<ConsultationMode>()
-    for (const slot of slots) {
-      if (slot.isAvailable) modes.add(slot.mode)
-    }
-    return Array.from(modes)
-  }, [slots])
-
-  // Ignore a filter that no longer has any available slots after a refresh.
-  const effectiveMode: ModeFilter =
-    modeFilter === "ALL" || availableModes.includes(modeFilter)
-      ? modeFilter
-      : "ALL"
-
-  const modeFilteredSlots = useMemo(
-    () =>
-      effectiveMode === "ALL"
-        ? slots
-        : slots.filter((slot) => slot.mode === effectiveMode),
-    [slots, effectiveMode]
-  )
-
-  const availableDates = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          modeFilteredSlots
-            .filter((slot) => slot.isAvailable)
-            .map((slot) => slot.date)
-        )
-      ).sort(),
-    [modeFilteredSlots]
-  )
-
-  const effectiveDate =
-    selectedDate && availableDates.includes(selectedDate)
-      ? selectedDate
-      : (availableDates[0] ?? null)
-
-  const dateSlots = useMemo(
-    () =>
-      modeFilteredSlots
-        .filter((slot) => slot.date === effectiveDate)
-        .sort((a, b) => a.startTime.localeCompare(b.startTime)),
-    [modeFilteredSlots, effectiveDate]
-  )
-
+  // Only an available slot can stay selected (for example after a refresh).
   const selectedSlot =
-    dateSlots.find((slot) => slot.id === selectedSlotId && slot.isAvailable) ??
-    null
+    slots.find((slot) => slot.id === selectedSlotId && slot.isAvailable) ?? null
 
-  const unavailableCount = dateSlots.filter((slot) => !slot.isAvailable).length
+  // Primary Symptoms / Reason for Visit is required before continuing.
+  const hasSymptoms = symptoms.trim().length > 0
+  const canContinue =
+    Boolean(selectedSlot) && hasSymptoms && submitState !== "submitting"
 
-  const modeOptions: ModeFilter[] =
-    availableModes.length > 1 ? ["ALL", ...availableModes] : availableModes
-
-  function selectMode(mode: ModeFilter) {
-    setModeFilter(mode)
-    setSelectedSlotId(null)
-    setBookingError(null)
-    setSubmitState("idle")
-  }
-
-  function selectDate(date: string) {
-    setSelectedDate(date)
-    setSelectedSlotId(null)
-    setBookingError(null)
-    setSubmitState("idle")
-  }
+  const headerFee = selectedSlot
+    ? selectedSlot.consultationFeeBdt
+    : doctor.consultationFeeBdt
 
   function selectSlot(slot: AvailableSlot) {
+    if (!slot.isAvailable) return
     setSelectedSlotId(slot.id)
     setBookingError(null)
     setSubmitState("idle")
   }
 
   async function handleContinueToPayment() {
-    if (!selectedSlot) return
+    if (!selectedSlot || !hasSymptoms) return
     setBookingError(null)
 
     if (isSessionLoading) {
@@ -514,15 +470,24 @@ function BookingPanel({
         whileInView="visible"
         viewport={MOTION_VIEWPORT_ONCE}
       >
-        <h2
-          id="booking-section-heading"
-          className="text-xl font-semibold tracking-tight text-care-text sm:text-2xl"
-        >
-          Book a consultation
-        </h2>
-        <p className="mt-1 text-sm text-care-muted">
-          Choose a consultation mode, date, and available time slot.
-        </p>
+        <div className="flex items-start justify-between gap-4 border-b border-care-border pb-5">
+          <div>
+            <h2
+              id="booking-section-heading"
+              className="text-xl font-semibold tracking-tight text-care-text sm:text-2xl"
+            >
+              Book Consultation Slot
+            </h2>
+            <p className="mt-1 text-sm text-care-muted">
+              Choose an available date and time.
+            </p>
+          </div>
+          {headerFee !== null && (
+            <p className="shrink-0 text-lg font-semibold text-care-primary sm:text-xl">
+              {formatFee(headerFee)}
+            </p>
+          )}
+        </div>
       </motion.div>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -623,256 +588,175 @@ function BookingPanel({
             exit="exit"
             className="mt-6 space-y-7"
           >
-            {modeOptions.length > 0 && (
-              <div>
-                <p
-                  id="consultation-mode-label"
-                  className="text-sm font-medium text-care-text"
-                >
-                  Consultation mode
-                </p>
-                <div
-                  role="group"
-                  aria-labelledby="consultation-mode-label"
-                  className="mt-3 flex flex-wrap gap-2.5"
-                >
-                  {modeOptions.map((mode, index) => {
-                    const isActive = effectiveMode === mode
-                    return (
-                      <motion.button
-                        key={mode}
-                        type="button"
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={MOTION_VIEWPORT_CARD}
-                        transition={{
-                          ...MOTION_REVEAL_TRANSITION,
-                          delay: shouldReduceMotion
-                            ? 0
-                            : getStaggerDelay(index),
-                        }}
-                        whileHover={
-                          shouldReduceMotion ? undefined : MOTION_INTERACTION_HOVER
-                        }
-                        whileTap={
-                          shouldReduceMotion ? undefined : MOTION_INTERACTION_TAP
-                        }
-                        aria-pressed={isActive}
-                        onClick={() => selectMode(mode)}
-                        className={cn(
-                          "inline-flex min-h-10 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-[border-color,background-color,color] motion-reduce:transition-none",
-                          isActive
-                            ? "border-care-primary bg-care-primary text-care-on-primary"
-                            : "border-care-border bg-care-background text-care-text hover:border-care-primary/50"
-                        )}
-                      >
-                        {mode === "ONLINE" ? (
-                          <Video className="size-4" aria-hidden="true" />
-                        ) : mode === "IN_PERSON" ? (
-                          <Building2 className="size-4" aria-hidden="true" />
-                        ) : null}
-                        {mode === "ALL" ? "All modes" : formatMode(mode)}
-                      </motion.button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
             <div>
               <p
-                id="available-date-label"
+                id="slot-list-label"
                 className="text-sm font-medium text-care-text"
               >
-                Available date
+                Select Available Date &amp; Time
               </p>
-              {availableDates.length > 0 ? (
-                <div
-                  role="group"
-                  aria-labelledby="available-date-label"
-                  className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4"
-                >
-                  {availableDates.map((date, index) => {
-                    const isActive = date === effectiveDate
-                    return (
-                      <motion.button
-                        key={date}
-                        type="button"
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={MOTION_VIEWPORT_CARD}
-                        transition={{
-                          ...MOTION_REVEAL_TRANSITION,
-                          delay: shouldReduceMotion
-                            ? 0
-                            : getStaggerDelay(index),
-                        }}
-                        whileHover={
-                          shouldReduceMotion ? undefined : MOTION_INTERACTION_HOVER
-                        }
-                        whileTap={
-                          shouldReduceMotion ? undefined : MOTION_INTERACTION_TAP
-                        }
-                        aria-pressed={isActive}
-                        onClick={() => selectDate(date)}
+              <div
+                role="group"
+                aria-labelledby="slot-list-label"
+                className="mt-3 max-h-[22rem] space-y-2.5 overflow-y-auto overscroll-contain p-1"
+              >
+                {slots.map((slot, index) => {
+                  const isSelected = selectedSlot?.id === slot.id
+                  const isUnavailable = !slot.isAvailable
+                  return (
+                    <motion.button
+                      key={slot.id}
+                      type="button"
+                      disabled={isUnavailable}
+                      initial="hidden"
+                      animate="visible"
+                      variants={fadeUpVariants}
+                      transition={{
+                        ...MOTION_REVEAL_TRANSITION,
+                        delay: shouldReduceMotion
+                          ? 0
+                          : getStaggerDelay(Math.min(index, 6)),
+                      }}
+                      whileHover={
+                        shouldReduceMotion || isUnavailable
+                          ? undefined
+                          : MOTION_INTERACTION_HOVER
+                      }
+                      whileTap={
+                        shouldReduceMotion || isUnavailable
+                          ? undefined
+                          : MOTION_INTERACTION_TAP
+                      }
+                      aria-pressed={!isUnavailable && isSelected}
+                      aria-label={`${formatDateLabel(slot.date)}, ${slot.startTime} to ${slot.endTime}, ${formatMode(slot.mode)}, ${formatFee(slot.consultationFeeBdt)}, ${isUnavailable ? "booked" : "available"}`}
+                      onClick={() => selectSlot(slot)}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-[border-color,background-color,box-shadow] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary/50",
+                        isUnavailable
+                          ? "cursor-not-allowed border-care-border bg-care-background opacity-60"
+                          : isSelected
+                            ? "border-care-primary bg-care-secondary shadow-sm ring-1 ring-care-primary"
+                            : "border-care-border bg-care-surface hover:border-care-primary/50"
+                      )}
+                    >
+                      <span className="min-w-0">
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-care-text">
+                            <CalendarDays
+                              className="size-3.5 text-care-primary"
+                              aria-hidden="true"
+                            />
+                            {formatDateLabel(slot.date)}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-care-muted">
+                            <Clock className="size-3.5" aria-hidden="true" />
+                            {slot.startTime} – {slot.endTime}
+                          </span>
+                        </span>
+                        <span className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium",
+                              isUnavailable
+                                ? "bg-care-background text-care-muted"
+                                : "bg-care-accent text-care-primary"
+                            )}
+                          >
+                            {slot.mode === "ONLINE" ? (
+                              <Video className="size-3.5" aria-hidden="true" />
+                            ) : (
+                              <Building2 className="size-3.5" aria-hidden="true" />
+                            )}
+                            {formatMode(slot.mode)}
+                          </span>
+                          <span
+                            className={cn(
+                              "font-semibold",
+                              isUnavailable ? "text-care-muted" : "text-care-primary"
+                            )}
+                          >
+                            {formatFee(slot.consultationFeeBdt)}
+                          </span>
+                        </span>
+                      </span>
+                      <span
                         className={cn(
-                          "min-h-12 rounded-xl border px-3 py-2 text-sm font-medium transition-[border-color,background-color,color] motion-reduce:transition-none",
-                          isActive
-                            ? "border-care-primary bg-care-primary text-care-on-primary"
-                            : "border-care-border bg-care-background text-care-text hover:border-care-primary/50"
+                          "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                          isUnavailable
+                            ? "border-destructive/30 bg-destructive/10 text-destructive"
+                            : "border-care-primary/30 bg-care-secondary text-care-primary"
                         )}
                       >
-                        {formatDateLabel(date)}
-                      </motion.button>
-                    )
-                  })}
-                </div>
-              ) : (
-                <p className="mt-3 rounded-xl border border-care-border bg-care-background p-4 text-sm text-care-muted">
-                  No open slots for this mode. Choose another mode above.
-                </p>
-              )}
+                        {isUnavailable ? "Booked" : "Available"}
+                      </span>
+                    </motion.button>
+                  )
+                })}
+              </div>
             </div>
 
-            {effectiveDate && (
+            <div className="space-y-5">
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p
-                    id="time-slot-label"
-                    className="text-sm font-medium text-care-text"
-                  >
-                    Time slot
-                  </p>
-                  {unavailableCount > 0 && (
-                    <p className="text-xs text-care-muted">
-                      {unavailableCount} booked{" "}
-                      {unavailableCount === 1 ? "slot" : "slots"}
-                    </p>
-                  )}
-                </div>
-                <div
-                  role="group"
-                  aria-labelledby="time-slot-label"
-                  className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+                <label
+                  htmlFor="booking-contact-phone"
+                  className="text-sm font-medium text-care-text"
                 >
-                  {dateSlots.map((slot, index) => {
-                    const isSelected = selectedSlot?.id === slot.id
-                    const isUnavailable = !slot.isAvailable
-                    return (
-                      <motion.button
-                        key={slot.id}
-                        type="button"
-                        disabled={isUnavailable}
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={MOTION_VIEWPORT_CARD}
-                        transition={{
-                          ...MOTION_REVEAL_TRANSITION,
-                          delay: shouldReduceMotion
-                            ? 0
-                            : getStaggerDelay(index),
-                        }}
-                        whileHover={
-                          shouldReduceMotion || isUnavailable
-                            ? undefined
-                            : MOTION_INTERACTION_HOVER
-                        }
-                        whileTap={
-                          shouldReduceMotion || isUnavailable
-                            ? undefined
-                            : MOTION_INTERACTION_TAP
-                        }
-                        aria-pressed={!isUnavailable && isSelected}
-                        onClick={() => selectSlot(slot)}
-                        className={cn(
-                          "flex min-h-16 flex-col justify-center rounded-xl border px-4 py-3 text-left transition-[border-color,background-color,color] motion-reduce:transition-none",
-                          isUnavailable
-                            ? "cursor-not-allowed border-care-border bg-care-background opacity-65"
-                            : isSelected
-                              ? "border-care-primary bg-care-primary text-care-on-primary"
-                              : "border-care-border bg-care-background text-care-text hover:border-care-primary/50"
-                        )}
-                      >
-                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                          <Clock className="size-3.5" aria-hidden="true" />
-                          {slot.startTime} – {slot.endTime}
-                        </span>
-                        <span
-                          className={cn(
-                            "mt-1 text-xs",
-                            isSelected ? "text-care-on-primary/90" : "text-care-muted"
-                          )}
-                        >
-                          {isUnavailable
-                            ? "Booked"
-                            : `${formatMode(slot.mode)} · ${formatFee(slot.consultationFeeBdt)}`}
-                        </span>
-                      </motion.button>
-                    )
-                  })}
-                </div>
+                  Contact Phone
+                </label>
+                <input
+                  id="booking-contact-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="+88017..."
+                  value={contactPhone}
+                  onChange={(event) => setContactPhone(event.target.value)}
+                  disabled={submitState === "submitting"}
+                  className={cn(fieldClassName, "mt-2")}
+                />
               </div>
-            )}
 
-            <motion.div
-              variants={scaleInVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={MOTION_VIEWPORT_ONCE}
-              className="rounded-xl border border-care-border bg-care-background p-5"
-            >
-              <h3 className="text-sm font-semibold text-care-text">
-                Booking summary
-              </h3>
-              <dl className="mt-3 space-y-2 text-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-care-muted">Specialist</dt>
-                  <dd className="text-right font-medium text-care-text">
-                    {doctor.name}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-care-muted">Consultation mode</dt>
-                  <dd className="text-right font-medium text-care-text">
-                    {selectedSlot ? formatMode(selectedSlot.mode) : "Select a slot"}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-care-muted">Date</dt>
-                  <dd className="text-right font-medium text-care-text">
-                    {selectedSlot
-                      ? formatDateLabel(selectedSlot.date)
-                      : "Select a slot"}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-care-muted">Time</dt>
-                  <dd className="text-right font-medium text-care-text">
-                    {selectedSlot
-                      ? `${selectedSlot.startTime} – ${selectedSlot.endTime}`
-                      : "Select a slot"}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-3 border-t border-care-border pt-2">
-                  <dt className="font-medium text-care-text">Consultation fee</dt>
-                  <dd className="font-semibold text-care-text">
-                    {selectedSlot
-                      ? formatFee(selectedSlot.consultationFeeBdt)
-                      : doctor.consultationFeeBdt === null
-                        ? "Not listed"
-                        : formatFee(doctor.consultationFeeBdt)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="font-medium text-care-text">Total</dt>
-                  <dd className="text-base font-semibold text-care-primary">
-                    {selectedSlot
-                      ? formatFee(selectedSlot.consultationFeeBdt)
-                      : "—"}
-                  </dd>
-                </div>
-              </dl>
-            </motion.div>
+              <div>
+                <label
+                  htmlFor="booking-symptoms"
+                  className="text-sm font-medium text-care-text"
+                >
+                  Primary Symptoms / Reason for Visit{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <textarea
+                  id="booking-symptoms"
+                  rows={4}
+                  required
+                  aria-required="true"
+                  placeholder="Describe your symptoms, duration, and key concerns..."
+                  value={symptoms}
+                  onChange={(event) => setSymptoms(event.target.value)}
+                  disabled={submitState === "submitting"}
+                  className={cn(fieldClassName, "mt-2 resize-y")}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="booking-medical-history"
+                  className="text-sm font-medium text-care-text"
+                >
+                  Relevant Medical History (Optional)
+                </label>
+                <input
+                  id="booking-medical-history"
+                  type="text"
+                  placeholder="Allergies, current medications, chronic conditions..."
+                  value={medicalHistory}
+                  onChange={(event) => setMedicalHistory(event.target.value)}
+                  disabled={submitState === "submitting"}
+                  className={cn(fieldClassName, "mt-2")}
+                />
+              </div>
+            </div>
 
             <AnimatePresence initial={false}>
               {submitState === "success" && (
@@ -911,15 +795,15 @@ function BookingPanel({
 
             <motion.button
               type="button"
-              disabled={!selectedSlot || submitState === "submitting"}
+              disabled={!canContinue}
               onClick={handleContinueToPayment}
               whileHover={
-                shouldReduceMotion || !selectedSlot || submitState === "submitting"
+                shouldReduceMotion || !canContinue
                   ? undefined
                   : MOTION_INTERACTION_HOVER
               }
               whileTap={
-                shouldReduceMotion || !selectedSlot || submitState === "submitting"
+                shouldReduceMotion || !canContinue
                   ? undefined
                   : MOTION_INTERACTION_TAP
               }
