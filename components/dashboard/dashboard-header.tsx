@@ -17,6 +17,7 @@ import {
   UserRound,
 } from "lucide-react";
 
+import DefaultAvatar from "@/components/default-avatar";
 import {
   getDashboardNavigation,
   type DashboardRole,
@@ -44,15 +45,6 @@ const PUBLIC_QUICK_LINKS = [
   { label: "How It Works", href: "/how-it-works", icon: BookOpen },
   { label: "AI Health Assistant", href: "/ai-health-assistant", icon: HeartPulse },
 ] as const;
-
-function getInitials(user: DashboardHeaderUser): string {
-  const source = user.name?.trim() || user.email?.trim() || "CareSync User";
-  const words = source.split(/\s+/).filter(Boolean);
-  return words
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join("");
-}
 
 function getPageTitle(pathname: string, role: DashboardRole): string {
   const navigation = getDashboardNavigation(role);
@@ -87,14 +79,7 @@ function DashboardAvatar({ user }: { user: DashboardHeaderUser }) {
     );
   }
 
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
-    >
-      {getInitials(user)}
-    </span>
-  );
+  return <DefaultAvatar className="size-10 rounded-full border border-border" />;
 }
 
 export default function DashboardHeader({

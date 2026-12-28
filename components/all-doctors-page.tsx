@@ -12,6 +12,7 @@ import {
   Stethoscope,
 } from "lucide-react"
 
+import DefaultAvatar from "@/components/default-avatar"
 import { buttonVariants } from "@/components/ui/button"
 import { DEPARTMENTS } from "@/lib/validation/register.schema"
 import type {
@@ -52,13 +53,6 @@ type DoctorCardProps = {
   doctor: AllDoctorItem
   index: number
   shouldReduceMotion: boolean
-}
-
-function getInitials(name: string): string {
-  const parts = name.replace(/^Dr\.\s*/i, "").trim().split(/\s+/)
-  const first = parts[0]?.[0] ?? ""
-  const last = parts.length > 1 ? parts[parts.length - 1][0] : ""
-  return (first + last).toUpperCase()
 }
 
 function buildPageHref(query: AllDoctorsSearchQuery, page: number): string {
@@ -115,10 +109,10 @@ function DoctorImage({
         <motion.div
           variants={avatarRevealVariants}
           whileHover={hoverProps}
-          className="relative flex size-16 items-center justify-center rounded-2xl border border-care-border bg-care-surface text-xl font-semibold text-care-primary shadow-sm"
+          className="relative size-24 overflow-hidden rounded-2xl border border-care-border bg-care-surface shadow-sm"
           aria-hidden="true"
         >
-          {getInitials(doctor.name)}
+          <DefaultAvatar className="size-full" />
         </motion.div>
       )}
 

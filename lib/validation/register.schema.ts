@@ -70,9 +70,6 @@ export const registerSchema = z
       .regex(/[a-z]/, "Password must include at least one lowercase letter")
       .regex(/[0-9]/, "Password must include at least one number"),
     role: z.enum(["PATIENT", "OPERATOR"]),
-    image: z
-      .union([z.literal(""), z.string().trim().url("Enter a valid image URL")])
-      .optional(),
     // Optional here because Patients do not fill them; enforced below for Operators.
     department: z.string().optional(),
     specialtyTitle: z.string().optional(),

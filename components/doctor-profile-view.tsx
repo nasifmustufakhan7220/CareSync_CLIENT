@@ -22,6 +22,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import DefaultAvatar from "@/components/default-avatar"
 import { buttonVariants } from "@/components/ui/button"
 import {
   BookingApiError,
@@ -75,13 +76,6 @@ const EMPTY_SLOTS: AvailableSlot[] = []
 
 const actionClassName =
   "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors motion-reduce:transition-none"
-
-function getInitials(name: string): string {
-  const parts = name.replace(/^Dr\.\s*/i, "").trim().split(/\s+/)
-  const first = parts[0]?.[0] ?? ""
-  const last = parts.length > 1 ? parts[parts.length - 1][0] : ""
-  return (first + last).toUpperCase()
-}
 
 // Backend dates use Asia/Dhaka YYYY-MM-DD strings; parse as UTC so the browser's
 // own timezone never shifts the displayed day backward or forward.
@@ -232,10 +226,10 @@ function DoctorInfoCard({
         ) : (
           <motion.div
             variants={avatarRevealVariants}
-            className="relative flex size-16 items-center justify-center rounded-2xl border border-care-border bg-care-surface text-xl font-semibold text-care-primary shadow-sm"
+            className="relative size-24 overflow-hidden rounded-2xl border border-care-border bg-care-surface shadow-sm"
             aria-hidden="true"
           >
-            {getInitials(doctor.name)}
+            <DefaultAvatar className="size-full" />
           </motion.div>
         )}
 

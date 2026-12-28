@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
 
+import DefaultAvatar from "@/components/default-avatar";
 import type { AdminUserItem, UserRole } from "@/lib/api/admin-users";
 import { fadeInVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ export function UserBadge({ value }: { value: string | null }) {
   );
 }
 
-export function UserAvatar({ user }: { user: Pick<AdminUserItem, "name" | "imageUrl"> }) {
+export function UserAvatar({ user }: { user: Pick<AdminUserItem, "imageUrl"> }) {
   const [imageFailed, setImageFailed] = useState(false);
 
   if (user.imageUrl && !imageFailed) {
@@ -67,18 +68,7 @@ export function UserAvatar({ user }: { user: Pick<AdminUserItem, "name" | "image
     );
   }
 
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
-    >
-      {user.name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0).toUpperCase())
-        .join("")}
-    </span>
-  );
+  return <DefaultAvatar className="size-12 rounded-full border border-border" />;
 }
 
 // Card for the loading, error and empty states.

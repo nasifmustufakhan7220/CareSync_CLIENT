@@ -7,7 +7,9 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
+import ImagePicker from "@/components/image-picker";
 import { Button } from "@/components/ui/button";
+import { uploadImage } from "@/lib/api/image-upload";
 import { signIn, signUp } from "@/lib/auth-client";
 import { fadeUpVariants, overlayVariants, reducedOverlayVariants } from "@/lib/motion";
 import {
@@ -30,7 +32,6 @@ export default function RegisterForm() {
     email: "",
     password: "",
     role: "PATIENT",
-    image: "",
     department: "",
     specialtyTitle: "",
     bmdcLicenseNumber: "",
@@ -41,6 +42,9 @@ export default function RegisterForm() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  // Kept so that trying again (for example after a used email) does not upload twice.
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   function handleChange(field: keyof RegisterInput) {
@@ -60,6 +64,11 @@ export default function RegisterForm() {
         }));
       }
     };
+  }
+
+  function handleImageChange(file: File | null) {
+    setImageFile(file);
+    setUploadedImageUrl(null);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -108,11 +117,27 @@ export default function RegisterForm() {
     }
 
     setLoading(true);
+
+    // The photo is uploaded only after every field is valid.
+    let imageUrl = uploadedImageUrl;
+    if (imageFile && !imageUrl) {
+      try {
+        imageUrl = await uploadImage(imageFile);
+        setUploadedImageUrl(imageUrl);
+      } catch {
+        const message = "Could not upload your photo. Try again, or remove the photo to continue without it.";
+        setFormError(message);
+        toast.error(message);
+        setLoading(false);
+        return;
+      }
+    }
+
     const { error } = await signUp.email({
       name: parsed.data.name,
       email: parsed.data.email,
       password: parsed.data.password,
-      image: parsed.data.image || undefined,
+      image: imageUrl ?? undefined,
       role: parsed.data.role,
       ...(operatorData?.success ? operatorData.data : {}),
     });
@@ -401,22 +426,7 @@ export default function RegisterForm() {
           ) : null}
         </AnimatePresence>
 
-        <div>
-          <label htmlFor="register-image" className="mb-1.5 block text-sm font-medium text-foreground">
-            Profile Image URL <span className="font-normal text-muted-foreground">(optional)</span>
-          </label>
-          <input
-            id="register-image"
-            type="url"
-            autoComplete="off"
-            placeholder="https://example.com/photo.jpg"
-            value={values.image ?? ""}
-            onChange={handleChange("image")}
-            aria-invalid={!!errors.image}
-            className={inputClassName}
-          />
-          {errors.image ? <p className="mt-1 text-sm text-destructive">{errors.image}</p> : null}
-        </div>
+        <ImagePicker id="register-image" file={imageFile} disabled={loading} onChange={handleImageChange} />
 
         {formError ? (
           <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">

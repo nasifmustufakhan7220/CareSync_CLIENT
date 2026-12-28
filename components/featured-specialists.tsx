@@ -5,6 +5,7 @@ import Link from "next/link"
 import { motion, useReducedMotion } from "motion/react"
 import { ArrowRight, BadgeCheck, MapPin, Star, Stethoscope } from "lucide-react"
 
+import DefaultAvatar from "@/components/default-avatar"
 import { buttonVariants } from "@/components/ui/button"
 import { getTopFeaturedMedicalSpecialistsHandler } from "@/lib/server/top-featured"
 import type { FeaturedSpecialistsProps } from "@/lib/types"
@@ -41,17 +42,6 @@ type DoctorCardProps = DoctorAvatarProps & {
   index: number
 }
 
-// Turn a doctor's name into initials for the fallback avatar.
-function getInitials(fullName: string): string {
-  const parts = fullName
-    .replace(/^Dr\.\s*/i, "")
-    .trim()
-    .split(/\s+/)
-  const first = parts[0]?.[0] ?? ""
-  const last = parts.length > 1 ? parts[parts.length - 1][0] : ""
-  return (first + last).toUpperCase()
-}
-
 function DoctorAvatar({ doctor, shouldReduceMotion }: DoctorAvatarProps) {
   const hoverProps = shouldReduceMotion ? undefined : MOTION_AVATAR_HOVER
 
@@ -85,9 +75,9 @@ function DoctorAvatar({ doctor, shouldReduceMotion }: DoctorAvatarProps) {
         <motion.div
           variants={avatarRevealVariants}
           whileHover={hoverProps}
-          className="relative flex size-16 items-center justify-center rounded-2xl border border-care-border bg-care-surface text-xl font-semibold text-care-primary shadow-sm"
+          className="relative size-24 overflow-hidden rounded-2xl border border-care-border bg-care-surface shadow-sm"
         >
-          {getInitials(doctor.name)}
+          <DefaultAvatar className="size-full" />
         </motion.div>
       )}
 

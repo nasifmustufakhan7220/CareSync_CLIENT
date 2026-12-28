@@ -9,6 +9,7 @@ import { AlertTriangle, ChevronDown, LayoutDashboard, LogOut, Menu, User, X } fr
 import { toast } from "sonner"
 
 import { signOut, useSession } from "@/lib/auth-client"
+import DefaultAvatar from "@/components/default-avatar"
 import { buttonVariants } from "@/components/ui/button"
 import { overlayVariants, reducedOverlayVariants } from "@/lib/motion"
 import type { NavActionsProps, NavBrandProps, NavLinkProps } from "@/lib/types"
@@ -57,19 +58,10 @@ function getRoleLabel(role: string | undefined) {
 }
 
 // First letters of the first two name words; falls back to the email prefix.
-function getUserInitials(user: NavbarUser) {
-  const parts = (user.name?.trim() ? user.name : user.email).trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return "?"
-  return parts
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("")
-}
-
-// Profile picture when available, otherwise initials on a branded tile.
+// Profile picture when available, otherwise the default picture.
 function UserAvatar({ user }: { user: NavbarUser }) {
   // Remember which URL failed so a blocked avatar (e.g. Google hotlink protection)
-  // falls back to initials instead of showing a broken image. Keyed by src, so a
+  // falls back to the default picture instead of showing a broken image. Keyed by src, so a
   // different account/avatar still gets its own attempt.
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
 
@@ -90,14 +82,7 @@ function UserAvatar({ user }: { user: NavbarUser }) {
       />
     )
   }
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-care-primary text-sm font-semibold text-white"
-    >
-      {getUserInitials(user)}
-    </span>
-  )
+  return <DefaultAvatar className="size-9 rounded-full" />
 }
 
 const profileMenuItemClassName =
