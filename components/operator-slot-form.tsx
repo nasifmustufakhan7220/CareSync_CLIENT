@@ -27,7 +27,6 @@ type FormValues = {
   date: string;
   startTime: string;
   endTime: string;
-  consultationFee: string;
   consultationMode: "IN_PERSON" | "ONLINE";
 };
 type FormErrors = Partial<Record<FieldName, string>>;
@@ -36,7 +35,6 @@ const EMPTY_VALUES: FormValues = {
   date: "",
   startTime: "",
   endTime: "",
-  consultationFee: "",
   consultationMode: "IN_PERSON",
 };
 
@@ -75,34 +73,24 @@ export default function OperatorSlotForm({ sessionUserId, onCreated }: OperatorS
     setCreatedSlot(null);
 
     // Step 1: quick client-side check for immediate feedback (UX only).
-    const parsed = createOperatorSlotSchema.safeParse({
-      ...values,
-      // An empty fee input becomes NaN so the schema reports its fee message.
-      consultationFee: values.consultationFee === "" ? Number.NaN : Number(values.consultationFee),
-    });
+    const parsed = createOperatorSlotSchema.safeParse(values);
 
     if (!parsed.success) {
       const fieldErrors: FormErrors = {};
       for (const issue of parsed.error.issues) {
         const field = issue.path[0];
-        if (
-          typeof field === "string" &&
-          field !== "consultationFee" &&
-          !(field in fieldErrors)
-        ) {
-          fieldErrors[field as Exclude<FieldName, "consultationFee">] = issue.message;
+        if (typeof field === "string" && !(field in fieldErrors)) {
+          fieldErrors[field as FieldName] = issue.message;
         }
       }
       setErrors(fieldErrors);
-      setFormError(
-        parsed.error.issues.find((issue) => issue.path[0] === "consultationFee")?.message ??
-          "Please fix the highlighted fields and try again.",
-      );
+      setFormError("Please fix the highlighted fields and try again.");
       toast.error("Please fix the highlighted fields and try again.");
       return;
     }
 
-    // Step 2: send only the five allowed fields with the session's Bearer JWT.
+    // Step 2: send only the four allowed fields with the session's Bearer JWT.
+    // The fee is set by the server from the doctor profile.
     setLoading(true);
     let newSlot: CreatedOperatorSlot | null = null;
     try {
@@ -204,27 +192,12 @@ export default function OperatorSlotForm({ sessionUserId, onCreated }: OperatorS
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="slot-fee" className="mb-1.5 block text-sm font-medium text-foreground">
-              Consultation fee (BDT)
-            </label>
-            <input
-              id="slot-fee"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={100000}
-              step={1}
-              placeholder="1500"
-              value={values.consultationFee}
-              onChange={handleChange("consultationFee")}
-              className={inputClassName}
-            />
-          </div>
-
-          <div>
             <label htmlFor="slot-mode" className="mb-1.5 block text-sm font-medium text-foreground">
               Consultation mode
             </label>
+            <p className="mb-1.5 text-xs text-muted-foreground">
+              The fee is taken from your profile&apos;s consultation fee.
+            </p>
             <select
               id="slot-mode"
               value={values.consultationMode}

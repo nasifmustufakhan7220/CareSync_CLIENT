@@ -2,6 +2,7 @@ import { z } from "zod";
 
 // Client-side UX validation only. The server re-validates every field with its
 // own schema (createConsultationSlotSchema) and enforces all security rules (D-025).
+// The fee is not sent: the server copies it from the doctor profile (consultationFeeBdt).
 const dateSchema = z
   .string()
   .min(1, "Date is required")
@@ -26,11 +27,6 @@ export const createOperatorSlotSchema = z
     date: dateSchema,
     startTime: timeSchema,
     endTime: timeSchema,
-    consultationFee: z.coerce
-      .number({ error: "Consultation fee must be a number" })
-      .int("Consultation fee must be a whole number of BDT")
-      .min(1, "Consultation fee must be at least 1 BDT")
-      .max(100000, "Consultation fee must be at most 100000 BDT"),
     consultationMode: z.enum(["IN_PERSON", "ONLINE"], {
       error: "Choose In-Person or Online",
     }),
