@@ -31,6 +31,8 @@ const queueResponseSchema = z.object({
 const updateProgressResponseSchema = z.object({
   appointmentId: z.string(),
   consultationProgress: z.enum(CONSULTATION_PROGRESS_VALUES),
+  // "Completed" after progress COMPLETED, otherwise "Confirmed".
+  bookingStatus: z.string(),
 });
 
 export type OperatorQueueItem = z.infer<typeof queueItemSchema>;
@@ -54,6 +56,8 @@ function getErrorMessage(status: number, fallback: string): string {
       return "Only operators can view this page.";
     case 404:
       return "Appointment not found.";
+    case 409:
+      return "Only confirmed appointments can be updated. Please refresh the page.";
     default:
       return fallback;
   }
@@ -92,7 +96,7 @@ export async function updateConsultationProgress(
   appointmentId: string,
   consultationProgress: ConsultationProgress,
   sessionUserId: string,
-): Promise<ConsultationProgress> {
+): Promise<Pick<OperatorQueueItem, "consultationProgress" | "bookingStatus">> {
   const token = await getBearerToken(sessionUserId);
 
   const response = await fetch(
@@ -119,5 +123,5 @@ export async function updateConsultationProgress(
   }
 
   const data = updateProgressResponseSchema.parse(await response.json());
-  return data.consultationProgress;
+  return { consultationProgress: data.consultationProgress, bookingStatus: data.bookingStatus };
 }

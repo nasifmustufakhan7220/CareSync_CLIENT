@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { RotateCw } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { AuthTokenError } from "@/lib/api/auth-token";
 import {
   CONSULTATION_PROGRESS_VALUES,
@@ -59,6 +60,8 @@ export default function MyPatientsQueuePage() {
   // Which appointment is being saved right now, and the last update error.
   const [savingId, setSavingId] = useState<string | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  // The appointment waiting for "Are you sure?" before it is completed.
+  const [completing, setCompleting] = useState<OperatorQueueItem | null>(null);
 
   // Fetches the queue. State changes only after the server answers.
   const fetchQueue = useCallback((userId: string) => {
@@ -95,16 +98,17 @@ export default function MyPatientsQueuePage() {
     setSavingId(appointmentId);
     setUpdateError(null);
     try {
-      const savedProgress = await updateConsultationProgress(appointmentId, newProgress, sessionUserId);
+      const saved = await updateConsultationProgress(appointmentId, newProgress, sessionUserId);
       setQueue((currentQueue) =>
         currentQueue.map((item) =>
-          item.appointmentId === appointmentId ? { ...item, consultationProgress: savedProgress } : item,
+          item.appointmentId === appointmentId ? { ...item, ...saved } : item,
         ),
       );
     } catch (error) {
       setUpdateError(getErrorMessage(error, "Could not update progress. Please try again."));
     } finally {
       setSavingId(null);
+      setCompleting(null);
     }
   }
 
@@ -117,7 +121,8 @@ export default function MyPatientsQueuePage() {
           My Patients Queue
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Patients who booked your consultation slots. Times are in Asia/Dhaka, 24-hour format.
+          Patients who booked your consultation slots. Progress can be changed once an appointment is
+          confirmed. Times are in Asia/Dhaka, 24-hour format.
         </p>
       </motion.div>
 
@@ -217,10 +222,12 @@ export default function MyPatientsQueuePage() {
                       <select
                         id={`progress-${item.appointmentId}`}
                         value={item.consultationProgress}
-                        disabled={savingId === item.appointmentId}
-                        onChange={(event) =>
-                          handleProgressChange(item.appointmentId, event.target.value as ConsultationProgress)
-                        }
+                        disabled={item.bookingStatus !== "Confirmed" || savingId === item.appointmentId}
+                        onChange={(event) => {
+                          const newProgress = event.target.value as ConsultationProgress;
+                          if (newProgress === "COMPLETED") setCompleting(item);
+                          else void handleProgressChange(item.appointmentId, newProgress);
+                        }}
                         className="h-9 rounded-lg border border-input bg-background px-3 text-sm text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
                       >
                         {CONSULTATION_PROGRESS_VALUES.map((value) => (
@@ -240,6 +247,18 @@ export default function MyPatientsQueuePage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={completing !== null}
+        title="Complete this appointment?"
+        description={`The appointment with ${completing?.patientName ?? "this patient"} will be marked Completed. This cannot be changed later.`}
+        confirmLabel="Complete"
+        busy={savingId !== null}
+        onConfirm={() => {
+          if (completing) void handleProgressChange(completing.appointmentId, "COMPLETED");
+        }}
+        onClose={() => setCompleting(null)}
+      />
     </section>
   );
 }
