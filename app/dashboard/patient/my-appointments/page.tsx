@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { RotateCw, Star } from "lucide-react";
 import { toast } from "sonner";
 
+import PrescriptionDialog from "@/components/prescription-dialog";
 import ReviewDialog from "@/components/review-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { AuthTokenError } from "@/lib/api/auth-token";
@@ -73,6 +74,8 @@ export default function MyAppointmentsPage() {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
+  // The appointment whose prescription is open.
+  const [viewingPrescription, setViewingPrescription] = useState<PatientAppointment | null>(null);
   const [reviewing, setReviewing] = useState<PatientAppointment | null>(null);
 
   // Fetches the list. State changes only after the server answers.
@@ -256,6 +259,18 @@ export default function MyAppointmentsPage() {
                             {payingId === item.appointmentId ? "Opening…" : "Pay now"}
                           </motion.button>
                         )}
+                        {item.hasPrescription && (
+                          <motion.button
+                            type="button"
+                            onClick={() => setViewingPrescription(item)}
+                            whileHover={MOTION_INTERACTION_HOVER}
+                            whileTap={MOTION_INTERACTION_TAP}
+                            aria-label={`View prescription from ${item.doctorName} for ${item.appointmentDate}`}
+                            className={buttonVariants({ variant: "outline", size: "sm" })}
+                          >
+                            Prescription
+                          </motion.button>
+                        )}
                         {item.canReview ? (
                           <motion.button
                             type="button"
@@ -336,6 +351,19 @@ export default function MyAppointmentsPage() {
             fetchAppointments(sessionUserId);
           }}
           onClose={() => setReviewing(null)}
+        />
+      )}
+
+      {viewingPrescription && (
+        <PrescriptionDialog
+          key={viewingPrescription.appointmentId}
+          mode="view"
+          appointmentId={viewingPrescription.appointmentId}
+          patientName={session?.user.name ?? ""}
+          appointmentDate={viewingPrescription.appointmentDate}
+          hasPrescription
+          sessionUserId={sessionUserId}
+          onClose={() => setViewingPrescription(null)}
         />
       )}
     </section>

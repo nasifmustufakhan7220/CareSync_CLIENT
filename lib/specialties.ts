@@ -2,12 +2,8 @@ import { Baby, Bone, Brain, HeartPulse, ScanFace, Stethoscope } from "lucide-rea
 
 import type { Specialty } from "@/lib/types"
 
-// Client-side mock specialty data for the Home Page "Browse by Specialty" section.
-// No backend/API calls here. When the backend is ready, replace MOCK_SPECIALTIES
-// with fetched Specialty[] data (same shape) and keep the UI component unchanged.
-
-// Exactly the six departments confirmed in D-013 / assignment.
-// Names match the Hero search values so navigation stays consistent.
+// The six default departments (D-013). They are shown until the real list
+// arrives from the server, where the admin can add, rename and delete departments.
 export const MOCK_SPECIALTIES: readonly Specialty[] = [
   {
     id: "cardiology",
@@ -46,6 +42,25 @@ export const MOCK_SPECIALTIES: readonly Specialty[] = [
     icon: Stethoscope,
   },
 ]
+
+// Icons for the default departments. A department the admin adds gets the stethoscope.
+const ICONS_BY_NAME = new Map(MOCK_SPECIALTIES.map((item) => [item.name.toLowerCase(), item.icon]))
+
+// Turns a department from the server into a card for the UI.
+export function toSpecialty(department: {
+  name: string
+  description: string
+  doctorCount: number
+}): Specialty {
+  return {
+    // Same id form as the defaults above, so cards are not re-created when the list loads.
+    id: department.name.toLowerCase().replace(/\s+/g, "-"),
+    name: department.name,
+    description: department.description,
+    icon: ICONS_BY_NAME.get(department.name.toLowerCase()) ?? Stethoscope,
+    doctorCount: department.doctorCount,
+  }
+}
 
 export function getSpecialties(
   specialties: readonly Specialty[] = MOCK_SPECIALTIES

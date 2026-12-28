@@ -15,7 +15,7 @@ export function formatBdt(amount: number): string {
 }
 
 // Names come from users, so they must never be read as HTML.
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 }
 
@@ -56,13 +56,20 @@ th { width: 40%; font-weight: 500; color: #4b5563; }
 </html>`;
 }
 
-// Saves the receipt as a file. Opened in a browser it can be printed or saved as PDF.
-export function downloadReceipt(payment: Payment, patientName: string): void {
-  const file = new Blob([buildReceiptHtml(payment, patientName)], { type: "text/html" });
+// Saves an HTML document as a file. Opened in a browser it can be printed or saved as PDF.
+export function downloadHtmlFile(html: string, fileName: string): void {
+  const file = new Blob([html], { type: "text/html" });
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `caresync-receipt-${payment.transactionId}.html`;
+  link.download = fileName;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadReceipt(payment: Payment, patientName: string): void {
+  downloadHtmlFile(
+    buildReceiptHtml(payment, patientName),
+    `caresync-receipt-${payment.transactionId}.html`,
+  );
 }

@@ -10,6 +10,7 @@ import { toast } from "sonner"
 
 import { signOut, useSession } from "@/lib/auth-client"
 import DefaultAvatar from "@/components/default-avatar"
+import ThemeToggle from "@/components/theme-toggle"
 import { buttonVariants } from "@/components/ui/button"
 import { overlayVariants, reducedOverlayVariants } from "@/lib/motion"
 import type { NavActionsProps, NavBrandProps, NavLinkProps } from "@/lib/types"
@@ -420,7 +421,8 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden lg:flex">
+        <div className="hidden items-center gap-3 lg:flex">
+          <ThemeToggle />
           {isSessionLoading ? (
             <div className="size-11" aria-hidden="true" />
           ) : currentUser ? (
@@ -430,17 +432,20 @@ export default function Navbar() {
           )}
         </div>
 
-        <button
+        <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggle />
+          <button
           ref={toggleButtonRef}
           type="button"
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           aria-expanded={isMenuOpen}
           aria-controls={isMenuOpen ? "mobile-navigation" : undefined}
           onClick={toggleMenu}
-          className="inline-flex size-10 items-center justify-center rounded-xl border border-care-border bg-care-surface text-care-text transition-colors duration-150 motion-reduce:transition-none hover:bg-care-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary focus-visible:ring-offset-2 focus-visible:ring-offset-care-surface lg:hidden"
+          className="inline-flex size-10 items-center justify-center rounded-xl border border-care-border bg-care-surface text-care-text transition-colors duration-150 motion-reduce:transition-none hover:bg-care-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary focus-visible:ring-offset-2 focus-visible:ring-offset-care-surface"
         >
           {isMenuOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
-        </button>
+          </button>
+        </div>
       </div>
 
       {/* Friendly, non-blocking notice when the session-check rate limit is exhausted. */}

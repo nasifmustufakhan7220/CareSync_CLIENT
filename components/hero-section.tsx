@@ -15,17 +15,8 @@ import {
   staggerItemVariants,
 } from "@/lib/motion"
 import { cn } from "@/lib/utils"
+import { useDepartmentNames } from "@/lib/api/departments"
 import { heroSearchSchema } from "@/lib/validation/search.schema"
-
-// Six departments confirmed in D-013. No specialty or city data is invented here.
-const DEPARTMENTS = [
-  "Cardiology",
-  "Neurology",
-  "Pediatrics",
-  "Dermatology",
-  "Orthopedics",
-  "General Medicine",
-] as const
 
 // Provided local image in client/public/hero.png.
 const HERO_IMAGE_SRC = "/hero.png"
@@ -93,6 +84,7 @@ function HeroVisualPlaceholder() {
 export default function HeroSection() {
   const router = useRouter()
   const shouldReduceMotion = Boolean(useReducedMotion())
+  const departmentNames = useDepartmentNames()
   const [department, setDepartment] = useState("")
   const [location, setLocation] = useState("")
 
@@ -180,7 +172,7 @@ export default function HeroSection() {
                     className="h-11 w-full rounded-xl border border-care-border bg-care-background py-2 pr-3 pl-9 text-sm text-care-text transition-colors duration-150 hover:border-care-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary"
                   >
                     <option value="">All Specialties</option>
-                    {DEPARTMENTS.map((name) => (
+                    {departmentNames.map((name) => (
                       <option key={name} value={name}>
                         {name}
                       </option>

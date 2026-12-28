@@ -3,21 +3,12 @@ import { z } from "zod";
 // Client-side schemas are for user experience only.
 // The server re-validates every request with its own rules (D-025).
 
-// Six departments confirmed by D-013 and the assignment PDF.
-export const DEPARTMENTS = [
-  "Cardiology",
-  "Neurology",
-  "Pediatrics",
-  "Dermatology",
-  "Orthopedics",
-  "General Medicine",
-] as const;
-
 // Validation for the six extra fields shown only when Operator is selected.
 // The fee arrives from an HTML input as a string, so we check its format and
 // then convert it to a whole BDT number.
 export const operatorFieldsSchema = z.strictObject({
-  department: z.enum(DEPARTMENTS, { message: "Select a department" }),
+  // The list of departments comes from the server (the admin manages it).
+  department: z.string().trim().min(1, "Select a department"),
   specialtyTitle: z
     .string()
     .trim()

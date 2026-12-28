@@ -7,6 +7,7 @@ import {
   ChartPie,
   CreditCard,
   LayoutDashboard,
+  Layers,
   ReceiptText,
   Settings,
   UserRound,
@@ -86,6 +87,11 @@ export const DASHBOARD_NAVIGATION: Record<DashboardRole, DashboardNavigation> = 
         icon: BadgeCheck,
       },
       { label: "Global Overview Analytics", href: "/dashboard/admin", icon: ChartPie },
+      {
+        label: "Categories & Departments",
+        href: "/dashboard/admin/departments",
+        icon: Layers,
+      },
       {
         label: "Transaction Audit",
         href: "/dashboard/admin/transactions",

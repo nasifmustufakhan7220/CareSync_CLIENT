@@ -22,6 +22,8 @@ const queueItemSchema = z.object({
   // Shown exactly as the server stores them (for example "Pending", "Unpaid").
   bookingStatus: z.string(),
   paymentStatus: z.string(),
+  // True when a prescription or notes already exist for this appointment.
+  hasPrescription: z.boolean(),
 });
 
 const queueResponseSchema = z.object({

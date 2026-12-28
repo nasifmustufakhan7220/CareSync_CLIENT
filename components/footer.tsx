@@ -13,13 +13,14 @@ import {
   staggerItemVariants,
 } from "@/lib/motion"
 
-// Only pathnames already used by the navbar's public navigation.
+// Public pages that exist today.
 const QUICK_LINKS = [
   { label: "Home", href: "/" },
   { label: "Find Specialists", href: "/find-specialists" },
   { label: "Clinics & Departments", href: "/clinics-departments" },
   { label: "How It Works", href: "/how-it-works" },
   { label: "AI Health Assistant", href: "/ai-health-assistant" },
+  { label: "About Us", href: "/about" },
 ] as const
 
 // Inline SVGs keep the bundle dependency-free: lucide-react v1 has no brand icons.

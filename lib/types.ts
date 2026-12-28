@@ -26,6 +26,8 @@ export type Specialty = {
   name: string
   description: string
   icon: LucideIcon
+  // Verified doctors in the department. Shown on the card when given.
+  doctorCount?: number
 }
 
 export type FeaturedSpecialistsProps = {

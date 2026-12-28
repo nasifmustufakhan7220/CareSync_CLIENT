@@ -14,7 +14,7 @@ import {
 
 import DefaultAvatar from "@/components/default-avatar"
 import { buttonVariants } from "@/components/ui/button"
-import { DEPARTMENTS } from "@/lib/validation/register.schema"
+import { useDepartmentNames } from "@/lib/api/departments"
 import type {
   AllDoctorItem,
   AllDoctorsResponse,
@@ -232,6 +232,7 @@ export default function AllDoctorsPage({
   query,
 }: AllDoctorsPageProps) {
   const shouldReduceMotion = Boolean(useReducedMotion())
+  const departmentNames = useDepartmentNames()
 
   return (
     <main className="bg-care-background">
@@ -274,7 +275,8 @@ export default function AllDoctorsPage({
                 className={fieldClassName}
               >
                 <option value="">All departments</option>
-                {DEPARTMENTS.map((department) => (
+                {/* The department from the URL stays selected even before the list has loaded. */}
+                {[...new Set([...departmentNames, query.department ?? ""].filter(Boolean))].map((department) => (
                   <option key={department} value={department}>
                     {department}
                   </option>

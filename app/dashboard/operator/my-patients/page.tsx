@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { RotateCw } from "lucide-react";
+import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/ui/button";
+import PrescriptionDialog from "@/components/prescription-dialog";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { AuthTokenError } from "@/lib/api/auth-token";
 import {
@@ -62,6 +64,8 @@ export default function MyPatientsQueuePage() {
   const [updateError, setUpdateError] = useState<string | null>(null);
   // The appointment waiting for "Are you sure?" before it is completed.
   const [completing, setCompleting] = useState<OperatorQueueItem | null>(null);
+  // The appointment whose prescription form is open.
+  const [prescribing, setPrescribing] = useState<OperatorQueueItem | null>(null);
 
   // Fetches the queue. State changes only after the server answers.
   const fetchQueue = useCallback((userId: string) => {
@@ -176,7 +180,7 @@ export default function MyPatientsQueuePage() {
             // relative keeps the hidden (sr-only, absolutely positioned) labels inside this box.
             className="relative overflow-x-auto rounded-2xl border border-border bg-card shadow-sm"
           >
-            <table className="w-full min-w-240 text-left text-sm">
+            <table className="w-full min-w-260 text-left text-sm">
               <caption className="sr-only">Your patient queue</caption>
               <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                 <tr>
@@ -188,6 +192,7 @@ export default function MyPatientsQueuePage() {
                   <th scope="col" className="px-4 py-3 font-medium">Booking Status</th>
                   <th scope="col" className="px-4 py-3 font-medium">Payment Status</th>
                   <th scope="col" className="px-4 py-3 font-medium">Consultation Progress</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Prescription</th>
                 </tr>
               </thead>
               <tbody>
@@ -240,6 +245,23 @@ export default function MyPatientsQueuePage() {
                         <span className="ml-2 text-xs text-muted-foreground">Saving…</span>
                       )}
                     </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {/* Same rule as the server: only paid (Confirmed) or Completed appointments. */}
+                      {item.bookingStatus === "Confirmed" || item.bookingStatus === "Completed" ? (
+                        <motion.button
+                          type="button"
+                          onClick={() => setPrescribing(item)}
+                          whileHover={MOTION_INTERACTION_HOVER}
+                          whileTap={MOTION_INTERACTION_TAP}
+                          aria-label={`${item.hasPrescription ? "Edit" : "Write"} prescription for ${item.patientName} on ${item.appointmentDate}`}
+                          className={buttonVariants({ variant: item.hasPrescription ? "outline" : "default", size: "sm" })}
+                        >
+                          {item.hasPrescription ? "Edit" : "Write"}
+                        </motion.button>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
                   </motion.tr>
                 ))}
               </tbody>
@@ -259,6 +281,27 @@ export default function MyPatientsQueuePage() {
         }}
         onClose={() => setCompleting(null)}
       />
+
+      {prescribing && (
+        <PrescriptionDialog
+          key={prescribing.appointmentId}
+          mode="write"
+          appointmentId={prescribing.appointmentId}
+          patientName={prescribing.patientName}
+          appointmentDate={prescribing.appointmentDate}
+          hasPrescription={prescribing.hasPrescription}
+          sessionUserId={sessionUserId}
+          onSaved={() => {
+            const id = prescribing.appointmentId;
+            setQueue((current) =>
+              current.map((item) => (item.appointmentId === id ? { ...item, hasPrescription: true } : item)),
+            );
+            setPrescribing(null);
+            toast.success("Prescription saved. The patient can see it now.");
+          }}
+          onClose={() => setPrescribing(null)}
+        />
+      )}
     </section>
   );
 }

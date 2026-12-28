@@ -4,7 +4,8 @@ import Link from "next/link"
 import { motion, useReducedMotion } from "motion/react"
 import { ArrowRight } from "lucide-react"
 
-import { getSpecialties, MOCK_SPECIALTIES } from "@/lib/specialties"
+import { useDepartments } from "@/lib/api/departments"
+import { getSpecialties, MOCK_SPECIALTIES, toSpecialty } from "@/lib/specialties"
 import type { BrowseBySpecialtyProps, SpecialtyCardProps } from "@/lib/types"
 import {
   avatarRevealVariants,
@@ -22,7 +23,7 @@ import {
   sectionRevealVariants,
 } from "@/lib/motion"
 
-function SpecialtyCard({ specialty, index, shouldReduceMotion }: SpecialtyCardProps) {
+export function SpecialtyCard({ specialty, index, shouldReduceMotion }: SpecialtyCardProps) {
   const Icon = specialty.icon
   // Uses the same department query pattern as the Hero search (no invented route).
   const href = `/find-specialists?department=${encodeURIComponent(specialty.name)}`
@@ -64,6 +65,13 @@ function SpecialtyCard({ specialty, index, shouldReduceMotion }: SpecialtyCardPr
           {specialty.name}
         </h3>
         <p className="mt-2 text-sm leading-relaxed text-care-muted">{specialty.description}</p>
+        {specialty.doctorCount !== undefined && (
+          <p className="mt-3 text-xs font-medium text-care-muted">
+            {specialty.doctorCount === 1
+              ? "1 verified specialist"
+              : `${specialty.doctorCount} verified specialists`}
+          </p>
+        )}
 
         <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-care-primary">
           Explore doctors
@@ -81,7 +89,12 @@ export default function BrowseBySpecialty({
   specialties = MOCK_SPECIALTIES,
 }: BrowseBySpecialtyProps) {
   const shouldReduceMotion = Boolean(useReducedMotion())
-  const items = getSpecialties(specialties)
+  // The admin manages departments, so the real list comes from the server.
+  // Until it arrives (or if it fails) the default six are shown.
+  const { departments } = useDepartments()
+  const items = departments
+    ? departments.map((item) => ({ ...toSpecialty(item), doctorCount: undefined }))
+    : getSpecialties(specialties)
 
   return (
     <section

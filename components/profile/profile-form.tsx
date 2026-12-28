@@ -15,7 +15,8 @@ import {
   type ProfileUpdate,
 } from "@/lib/api/profile";
 import { profileSchema } from "@/lib/validation/profile.schema";
-import { DEPARTMENTS, operatorFieldsSchema } from "@/lib/validation/register.schema";
+import { useDepartmentNames } from "@/lib/api/departments";
+import { operatorFieldsSchema } from "@/lib/validation/register.schema";
 
 const inputClassName =
   "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
@@ -65,6 +66,7 @@ type ProfileFormProps = {
 };
 
 export default function ProfileForm({ profile, sessionUserId, onSaved }: ProfileFormProps) {
+  const departmentNames = useDepartmentNames();
   const [values, setValues] = useState(() => toFormValues(profile));
   const [errors, setErrors] = useState<FormErrors>({});
   const [imageUrl, setImageUrl] = useState(profile.image);
@@ -225,7 +227,8 @@ export default function ProfileForm({ profile, sessionUserId, onSaved }: Profile
                   <option value="" disabled>
                     Select department
                   </option>
-                  {DEPARTMENTS.map((department) => (
+                  {/* The saved department stays selectable even before the list has loaded. */}
+                  {[...new Set([...departmentNames, values.department].filter(Boolean))].map((department) => (
                     <option key={department} value={department}>
                       {department}
                     </option>

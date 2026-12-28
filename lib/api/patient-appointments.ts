@@ -24,6 +24,8 @@ const appointmentSchema = z.object({
   // True for a completed appointment without a rating; ratedStars is the given rating.
   canReview: z.boolean(),
   ratedStars: z.number().nullable(),
+  // True when the doctor has written a prescription or notes.
+  hasPrescription: z.boolean(),
 });
 
 const appointmentsResponseSchema = z.object({

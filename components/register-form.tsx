@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/button";
 import { uploadImage } from "@/lib/api/image-upload";
 import { signIn, signUp } from "@/lib/auth-client";
 import { fadeUpVariants, overlayVariants, reducedOverlayVariants } from "@/lib/motion";
+import { useDepartmentNames } from "@/lib/api/departments";
 import {
-  DEPARTMENTS,
   operatorFieldsSchema,
   registerSchema,
   type RegisterInput,
@@ -41,6 +41,7 @@ export default function RegisterForm() {
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const departmentNames = useDepartmentNames();
   const [loading, setLoading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   // Kept so that trying again (for example after a used email) does not upload twice.
@@ -315,7 +316,7 @@ export default function RegisterForm() {
                   <option value="" disabled>
                     Select department
                   </option>
-                  {DEPARTMENTS.map((department) => (
+                  {departmentNames.map((department) => (
                     <option key={department} value={department}>
                       {department}
                     </option>
