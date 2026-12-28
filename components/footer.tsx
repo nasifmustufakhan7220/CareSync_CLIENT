@@ -12,13 +12,14 @@ import {
   staggerContainerVariants,
   staggerItemVariants,
 } from "@/lib/motion"
+import { scrollToHomeSection } from "@/lib/scroll-to-section"
 
 // Public pages that exist today.
 const QUICK_LINKS = [
   { label: "Home", href: "/" },
   { label: "Find Specialists", href: "/find-specialists" },
   { label: "Clinics & Departments", href: "/clinics-departments" },
-  { label: "How It Works", href: "/how-it-works" },
+  { label: "How It Works", href: "/#how-it-works" },
   { label: "AI Health Assistant", href: "/ai-health-assistant" },
   { label: "About Us", href: "/about" },
 ] as const
@@ -145,6 +146,7 @@ export default function Footer() {
                 >
                   <Link
                     href={link.href}
+                    onClick={(event) => scrollToHomeSection(event, link.href)}
                     className="inline-block rounded-md py-1.5 text-sm font-medium text-care-muted transition-colors duration-150 hover:text-care-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary focus-visible:ring-offset-2 focus-visible:ring-offset-care-background"
                   >
                     {link.label}

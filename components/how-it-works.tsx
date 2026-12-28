@@ -83,8 +83,11 @@ export default function HowItWorks({ steps = HOW_IT_WORKS_STEPS }: HowItWorksSec
 
   return (
     <section
+      // The navbar's "How It Works" link scrolls here; the margin keeps the
+      // heading clear of the sticky header (h-16).
+      id="how-it-works"
       aria-labelledby="how-it-works-heading"
-      className="border-b border-care-border bg-care-background py-16 sm:py-20 lg:py-24"
+      className="scroll-mt-16 border-b border-care-border bg-care-background py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <motion.div

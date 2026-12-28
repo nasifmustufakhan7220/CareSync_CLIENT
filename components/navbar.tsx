@@ -13,6 +13,7 @@ import DefaultAvatar from "@/components/default-avatar"
 import ThemeToggle from "@/components/theme-toggle"
 import { buttonVariants } from "@/components/ui/button"
 import { overlayVariants, reducedOverlayVariants } from "@/lib/motion"
+import { scrollToHomeSection } from "@/lib/scroll-to-section"
 import type { NavActionsProps, NavBrandProps, NavLinkProps } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -21,7 +22,7 @@ const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Find Specialists", href: "/find-specialists" },
   { label: "Clinics & Departments", href: "/clinics-departments" },
-  { label: "How It Works", href: "/how-it-works" },
+  { label: "How It Works", href: "/#how-it-works" },
   { label: "AI Health Assistant", href: "/ai-health-assistant" },
 ] as const
 
@@ -309,7 +310,10 @@ function NavLink({ label, href, isActive, isMobile = false, onNavigate }: NavLin
   return (
     <Link
       href={href}
-      onClick={onNavigate}
+      onClick={(event) => {
+        onNavigate?.()
+        scrollToHomeSection(event, href)
+      }}
       aria-current={isActive ? "page" : undefined}
       className={cn(
         "inline-flex items-center font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-care-primary focus-visible:ring-offset-2 focus-visible:ring-offset-care-surface",
@@ -492,7 +496,8 @@ export default function Navbar() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="border-t border-care-border bg-care-surface lg:hidden"
+            // Laid over the page (not pushing it down), so closing the menu never moves the content.
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-b border-care-border bg-care-surface shadow-lg lg:hidden"
           >
             <nav aria-label="Mobile navigation" className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 sm:px-6">
               {NAV_LINKS.map((link) => (

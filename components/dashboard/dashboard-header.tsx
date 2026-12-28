@@ -42,7 +42,7 @@ const PUBLIC_QUICK_LINKS = [
   { label: "Home", href: "/", icon: Home },
   { label: "Find Specialists", href: "/find-specialists", icon: Search },
   { label: "Clinics & Departments", href: "/clinics-departments", icon: Building2 },
-  { label: "How It Works", href: "/how-it-works", icon: BookOpen },
+  { label: "How It Works", href: "/#how-it-works", icon: BookOpen },
   { label: "AI Health Assistant", href: "/ai-health-assistant", icon: HeartPulse },
 ] as const;
 
