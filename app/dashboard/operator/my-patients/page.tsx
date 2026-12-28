@@ -11,10 +11,13 @@ import PrescriptionDialog from "@/components/prescription-dialog";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { AuthTokenError } from "@/lib/api/auth-token";
 import {
+  ATTENDANCE_VALUES,
   CONSULTATION_PROGRESS_VALUES,
   getOperatorQueue,
   OperatorQueueApiError,
+  updateAttendance,
   updateConsultationProgress,
+  type Attendance,
   type ConsultationProgress,
   type OperatorQueueItem,
 } from "@/lib/api/operator-queue";
@@ -40,6 +43,11 @@ const PROGRESS_LABELS: Record<ConsultationProgress, string> = {
   PENDING: "Pending",
   IN_PROGRESS: "In Progress",
   COMPLETED: "Completed",
+};
+
+const ATTENDANCE_LABELS: Record<Attendance, string> = {
+  ATTENDED: "Attended",
+  NOT_ATTENDED: "Did not attend",
 };
 
 // Turns any error into a message we can show on the page.
@@ -119,6 +127,27 @@ export default function MyPatientsQueuePage() {
     }
   }
 
+  // Saves whether the patient attended, then updates only that row on the page.
+  async function handleAttendanceChange(appointmentId: string, attendance: Attendance) {
+    if (!sessionUserId) return;
+
+    setSavingId(appointmentId);
+    setUpdateError(null);
+    try {
+      const saved = await updateAttendance(appointmentId, attendance, sessionUserId);
+      setQueue((currentQueue) =>
+        currentQueue.map((item) =>
+          item.appointmentId === appointmentId ? { ...item, attendance: saved } : item,
+        ),
+      );
+      toast.success("Attendance saved.");
+    } catch (error) {
+      setUpdateError(getErrorMessage(error, "Could not save attendance. Please try again."));
+    } finally {
+      setSavingId(null);
+    }
+  }
+
   if (!sessionUserId) return null;
 
   return (
@@ -183,7 +212,7 @@ export default function MyPatientsQueuePage() {
             // relative keeps the hidden (sr-only, absolutely positioned) labels inside this box.
             className="relative overflow-x-auto rounded-2xl border border-border bg-card shadow-sm"
           >
-            <table className="w-full min-w-290 text-left text-sm">
+            <table className="w-full min-w-330 text-left text-sm">
               <caption className="sr-only">Your patient queue</caption>
               <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                 <tr>
@@ -194,6 +223,7 @@ export default function MyPatientsQueuePage() {
                   <th scope="col" className="px-4 py-3 font-medium">Mode</th>
                   <th scope="col" className="px-4 py-3 font-medium">Booking Status</th>
                   <th scope="col" className="px-4 py-3 font-medium">Payment Status</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Attendance</th>
                   <th scope="col" className="px-4 py-3 font-medium">Consultation Progress</th>
                   <th scope="col" className="px-4 py-3 font-medium">Patient Details</th>
                   <th scope="col" className="px-4 py-3 font-medium">Prescription</th>
@@ -223,6 +253,37 @@ export default function MyPatientsQueuePage() {
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <StatusBadge value={item.paymentStatus} />
+                    </td>
+                    <td className="px-4 py-3">
+                      {/* Same rule as the server: only paid (Confirmed) or Completed appointments. */}
+                      {item.bookingStatus === "Confirmed" || item.bookingStatus === "Completed" ? (
+                        <>
+                          <label className="sr-only" htmlFor={`attendance-${item.appointmentId}`}>
+                            Attendance of {item.patientName}
+                          </label>
+                          <select
+                            id={`attendance-${item.appointmentId}`}
+                            value={item.attendance ?? ""}
+                            disabled={savingId === item.appointmentId}
+                            onChange={(event) =>
+                              void handleAttendanceChange(item.appointmentId, event.target.value as Attendance)
+                            }
+                            className="h-9 rounded-lg border border-input bg-background px-3 text-sm text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
+                          >
+                            {/* Shown only until the doctor picks a value; it cannot be picked again. */}
+                            <option value="" disabled>
+                              Not marked
+                            </option>
+                            {ATTENDANCE_VALUES.map((value) => (
+                              <option key={value} value={value}>
+                                {ATTENDANCE_LABELS[value]}
+                              </option>
+                            ))}
+                          </select>
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <label className="sr-only" htmlFor={`progress-${item.appointmentId}`}>

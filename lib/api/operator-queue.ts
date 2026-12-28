@@ -10,6 +10,10 @@ const API_BASE_URL = (
 export const CONSULTATION_PROGRESS_VALUES = ["PENDING", "IN_PROGRESS", "COMPLETED"] as const;
 export type ConsultationProgress = (typeof CONSULTATION_PROGRESS_VALUES)[number];
 
+// Whether the patient came to the consultation (mirrors the server rule).
+export const ATTENDANCE_VALUES = ["ATTENDED", "NOT_ATTENDED"] as const;
+export type Attendance = (typeof ATTENDANCE_VALUES)[number];
+
 // Shape of one queue row returned by GET /api/v1/operator/queue.
 const queueItemSchema = z.object({
   appointmentId: z.string(),
@@ -19,6 +23,8 @@ const queueItemSchema = z.object({
   startTime: z.string(),
   consultationMode: z.string(),
   consultationProgress: z.enum(CONSULTATION_PROGRESS_VALUES),
+  // null means the doctor has not marked attendance yet.
+  attendance: z.enum(ATTENDANCE_VALUES).nullable(),
   // Shown exactly as the server stores them (for example "Pending", "Unpaid").
   bookingStatus: z.string(),
   paymentStatus: z.string(),
@@ -126,6 +132,47 @@ export async function updateConsultationProgress(
 
   const data = updateProgressResponseSchema.parse(await response.json());
   return { consultationProgress: data.consultationProgress, bookingStatus: data.bookingStatus };
+}
+
+const updateAttendanceResponseSchema = z.object({
+  appointmentId: z.string(),
+  attendance: z.enum(ATTENDANCE_VALUES),
+});
+
+// Marks whether the patient attended one appointment in the operator's queue.
+export async function updateAttendance(
+  appointmentId: string,
+  attendance: Attendance,
+  sessionUserId: string,
+): Promise<Attendance> {
+  const token = await getBearerToken(sessionUserId);
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/operator/queue/${encodeURIComponent(appointmentId)}/attendance`,
+    {
+      method: "PATCH",
+      cache: "no-store",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ attendance }),
+    },
+  );
+
+  if (!response.ok) {
+    if (response.status === 401) clearBearerToken();
+    throw new OperatorQueueApiError(
+      response.status,
+      response.status === 409
+        ? "Attendance can be marked after the appointment is confirmed. Please refresh the page."
+        : getErrorMessage(response.status, "Could not save attendance. Please try again."),
+    );
+  }
+
+  return updateAttendanceResponseSchema.parse(await response.json()).attendance;
 }
 
 const patientDetailsSchema = z.object({
