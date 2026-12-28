@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { signIn } from "@/lib/auth-client";
 import { fadeUpVariants } from "@/lib/motion";
 import { loginSchema, type LoginInput } from "@/lib/validation/login.schema";
+import { getSafeRedirectPath } from "@/lib/security/safe-redirect";
 
 type FormErrors = Partial<Record<keyof LoginInput, string>>;
 
@@ -66,7 +67,8 @@ export default function LoginForm() {
     }
 
     toast.success("Logged in successfully. Welcome back to CareSync!");
-    router.push("/");
+    // Go back to the dashboard page the user wanted, or Home.
+    router.push(getSafeRedirectPath(window.location.search));
     router.refresh();
   }
 
@@ -74,7 +76,7 @@ export default function LoginForm() {
     setFormError(null);
     const { error } = await signIn.social({
       provider: "google",
-      callbackURL: `${window.location.origin}/`,
+      callbackURL: `${window.location.origin}${getSafeRedirectPath(window.location.search)}`,
     });
     if (error) {
       const message = "Google login is not available right now. Please use the form below.";
