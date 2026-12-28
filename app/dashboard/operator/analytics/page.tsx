@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { RotateCw } from "lucide-react";
 
 import { StateMessage } from "@/components/admin/user-display";
+import { StatCardGrid } from "@/components/dashboard/stat-card-grid";
 import { buttonVariants } from "@/components/ui/button";
 import { AuthTokenError } from "@/lib/api/auth-token";
 import {
@@ -15,7 +16,6 @@ import {
 } from "@/lib/api/operator-analytics";
 import { useSession } from "@/lib/auth-client";
 import {
-  cardRevealVariants,
   fadeUpVariants,
   getStaggerDelay,
   MOTION_INTERACTION_HOVER,
@@ -25,7 +25,6 @@ import {
   MOTION_VIEWPORT_ONCE,
 } from "@/lib/motion";
 import { formatBdt, formatDateTime } from "@/lib/receipt";
-import { cn } from "@/lib/utils";
 
 const FILTERS = ["All", "Paid", "Failed", "Cancelled", "Not completed"] as const;
 type PaymentFilter = (typeof FILTERS)[number];
@@ -158,37 +157,9 @@ function StatCards({ analytics }: { analytics: OperatorAnalytics }) {
 
   return (
     <div className="space-y-4">
-      <CardGrid cards={mainCards} className="md:grid-cols-3" />
-      <CardGrid cards={paymentCards} className="md:grid-cols-2" />
+      <StatCardGrid cards={mainCards} className="md:grid-cols-3" />
+      <StatCardGrid cards={paymentCards} className="md:grid-cols-2" />
     </div>
-  );
-}
-
-function CardGrid({
-  cards,
-  className,
-}: {
-  cards: { label: string; value: string; hint: string }[];
-  className: string;
-}) {
-  return (
-    <dl className={cn("grid grid-cols-1 gap-4", className)}>
-      {cards.map((card, index) => (
-        <motion.div
-          key={card.label}
-          variants={cardRevealVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={MOTION_VIEWPORT_CARD}
-          transition={{ ...MOTION_REVEAL_TRANSITION, delay: getStaggerDelay(index) }}
-          className="rounded-2xl border border-border bg-card p-5 shadow-sm"
-        >
-          <dt className="text-sm text-muted-foreground">{card.label}</dt>
-          <dd className="mt-2 text-2xl font-semibold text-foreground">{card.value}</dd>
-          <dd className="mt-1 text-xs text-muted-foreground">{card.hint}</dd>
-        </motion.div>
-      ))}
-    </dl>
   );
 }
 
