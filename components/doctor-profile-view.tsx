@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner"
 
 import DefaultAvatar from "@/components/default-avatar"
+import DoctorReviews from "@/components/doctor-reviews"
 import { buttonVariants } from "@/components/ui/button"
 import {
   BookingApiError,
@@ -261,7 +262,7 @@ function DoctorInfoCard({
               />
               {doctor.rating.toFixed(1)}
               <span className="font-normal text-care-muted">
-                ({doctor.reviewCount} reviews)
+                ({doctor.reviewCount} {doctor.reviewCount === 1 ? "review" : "reviews"})
               </span>
             </span>
           )}
@@ -908,6 +909,8 @@ export default function DoctorProfileView({
             />
           </div>
         </div>
+
+        <DoctorReviews doctorId={doctor.id} />
       </div>
     </main>
   )

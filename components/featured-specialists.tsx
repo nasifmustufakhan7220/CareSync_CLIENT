@@ -155,7 +155,7 @@ function DoctorCard({ doctor, index, shouldReduceMotion }: DoctorCardProps) {
             />
             {doctor.rating.toFixed(1)}
           </span>
-          <span className="text-care-muted">({doctor.reviewCount} reviews)</span>
+          <span className="text-care-muted">({doctor.reviewCount} {doctor.reviewCount === 1 ? "review" : "reviews"})</span>
         </div>
 
         {doctor.city && (

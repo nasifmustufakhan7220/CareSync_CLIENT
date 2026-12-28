@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { RotateCw } from "lucide-react";
+import { RotateCw, Star } from "lucide-react";
+import { toast } from "sonner";
 
+import ReviewDialog from "@/components/review-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { AuthTokenError } from "@/lib/api/auth-token";
 import {
@@ -71,6 +73,7 @@ export default function MyAppointmentsPage() {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState<PatientAppointment | null>(null);
 
   // Fetches the list. State changes only after the server answers.
   const fetchAppointments = useCallback((userId: string) => {
@@ -253,7 +256,24 @@ export default function MyAppointmentsPage() {
                             {payingId === item.appointmentId ? "Opening…" : "Pay now"}
                           </motion.button>
                         )}
-                        {!item.canCancel ? (
+                        {item.canReview ? (
+                          <motion.button
+                            type="button"
+                            onClick={() => setReviewing(item)}
+                            whileHover={MOTION_INTERACTION_HOVER}
+                            whileTap={MOTION_INTERACTION_TAP}
+                            aria-label={`Rate ${item.doctorName} for ${item.appointmentDate}`}
+                            className={buttonVariants({ size: "sm" })}
+                          >
+                            <Star aria-hidden="true" />
+                            Rate doctor
+                          </motion.button>
+                        ) : item.ratedStars !== null ? (
+                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                            <Star aria-hidden="true" className="size-3.5 fill-amber-500 text-amber-500" />
+                            You rated {item.ratedStars}/5
+                          </span>
+                        ) : !item.canCancel ? (
                           <span className="text-xs text-muted-foreground">—</span>
                         ) : confirmingId === item.appointmentId ? (
                           <>
@@ -303,6 +323,21 @@ export default function MyAppointmentsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {reviewing && (
+        <ReviewDialog
+          key={reviewing.appointmentId}
+          appointmentId={reviewing.appointmentId}
+          doctorName={reviewing.doctorName}
+          sessionUserId={sessionUserId}
+          onSaved={() => {
+            setReviewing(null);
+            toast.success("Thank you for your rating.");
+            fetchAppointments(sessionUserId);
+          }}
+          onClose={() => setReviewing(null)}
+        />
+      )}
     </section>
   );
 }

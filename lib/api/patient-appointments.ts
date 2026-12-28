@@ -21,6 +21,9 @@ const appointmentSchema = z.object({
   // True while the appointment can still be paid online, until paymentDueAt.
   canPay: z.boolean(),
   paymentDueAt: z.string().nullable(),
+  // True for a completed appointment without a rating; ratedStars is the given rating.
+  canReview: z.boolean(),
+  ratedStars: z.number().nullable(),
 });
 
 const appointmentsResponseSchema = z.object({
