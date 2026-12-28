@@ -41,7 +41,8 @@ const operatorSlotListItemSchema = z.object({
   endTime: z.string(),
   consultationFee: z.number(),
   consultationMode: z.enum(["IN_PERSON", "ONLINE"]),
-  status: z.literal("Available"),
+  // A slot becomes "Booked" when a patient books it (Booking.service.ts on the server).
+  status: z.enum(["Available", "Booked"]),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

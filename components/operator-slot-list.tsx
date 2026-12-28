@@ -185,7 +185,14 @@ export default function OperatorSlotList({ slots, loading, error, onRetry }: Ope
                           {MODE_LABELS[slot.consultationMode]}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                          {/* Available = green, Booked = amber, so they are easy to tell apart. */}
+                          <span
+                            className={
+                              slot.status === "Booked"
+                                ? "rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300"
+                                : "rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                            }
+                          >
                             {slot.status}
                           </span>
                         </td>

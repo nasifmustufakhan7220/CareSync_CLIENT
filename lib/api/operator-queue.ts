@@ -19,6 +19,9 @@ const queueItemSchema = z.object({
   startTime: z.string(),
   consultationMode: z.string(),
   consultationProgress: z.enum(CONSULTATION_PROGRESS_VALUES),
+  // Shown exactly as the server stores them (for example "Pending", "Unpaid").
+  bookingStatus: z.string(),
+  paymentStatus: z.string(),
 });
 
 const queueResponseSchema = z.object({

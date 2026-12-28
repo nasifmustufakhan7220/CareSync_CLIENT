@@ -171,7 +171,7 @@ export default function MyPatientsQueuePage() {
             // relative keeps the hidden (sr-only, absolutely positioned) labels inside this box.
             className="relative overflow-x-auto rounded-2xl border border-border bg-card shadow-sm"
           >
-            <table className="w-full min-w-180 text-left text-sm">
+            <table className="w-full min-w-240 text-left text-sm">
               <caption className="sr-only">Your patient queue</caption>
               <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                 <tr>
@@ -180,6 +180,8 @@ export default function MyPatientsQueuePage() {
                   <th scope="col" className="px-4 py-3 font-medium">Date</th>
                   <th scope="col" className="px-4 py-3 font-medium">Start Time</th>
                   <th scope="col" className="px-4 py-3 font-medium">Mode</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Booking Status</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Payment Status</th>
                   <th scope="col" className="px-4 py-3 font-medium">Consultation Progress</th>
                 </tr>
               </thead>
@@ -200,6 +202,13 @@ export default function MyPatientsQueuePage() {
                     <td className="px-4 py-3 whitespace-nowrap text-foreground">{item.startTime}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-foreground">
                       {MODE_LABELS[item.consultationMode] ?? item.consultationMode}
+                    </td>
+                    {/* Both statuses are shown exactly as the server sends them. */}
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <StatusBadge value={item.bookingStatus} />
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <StatusBadge value={item.paymentStatus} />
                     </td>
                     <td className="px-4 py-3">
                       <label className="sr-only" htmlFor={`progress-${item.appointmentId}`}>
@@ -232,6 +241,16 @@ export default function MyPatientsQueuePage() {
         )}
       </AnimatePresence>
     </section>
+  );
+}
+
+// Small pill for a status value. A missing value shows a dash instead of a guess.
+function StatusBadge({ value }: { value: string }) {
+  if (!value) return <span className="text-muted-foreground">—</span>;
+  return (
+    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+      {value}
+    </span>
   );
 }
 
