@@ -57,7 +57,11 @@ export const DASHBOARD_NAVIGATION: Record<DashboardRole, DashboardNavigation> = 
         href: "/dashboard/operator",
         icon: CalendarClock,
       },
-      { label: "My Patients Queue", href: null, icon: UsersRound },
+      {
+        label: "My Patients Queue",
+        href: "/dashboard/operator/my-patients",
+        icon: UsersRound,
+      },
       { label: "Analytics & Earnings", href: null, icon: ChartNoAxesCombined },
       { label: "Profile Settings", href: null, icon: UserRound },
     ],

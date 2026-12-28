@@ -41,11 +41,18 @@ function NavigationLinks({
   pathname: string;
   onNavigate?: () => void;
 }) {
+  // Only ONE item may be active. "/dashboard/operator/my-patients" also starts with
+  // "/dashboard/operator", so we pick the most specific (longest) matching href.
+  const activeHref = items
+    .map((item) => item.href)
+    .filter((href): href is string => href !== null && isActivePath(pathname, href))
+    .sort((a, b) => b.length - a.length)[0];
+
   return (
     <nav aria-label="Dashboard navigation" className="space-y-1.5">
       {items.map((item) => {
         const Icon = item.icon;
-        const active = item.href ? isActivePath(pathname, item.href) : false;
+        const active = item.href !== null && item.href === activeHref;
         const className = cn(
           "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none",
           active

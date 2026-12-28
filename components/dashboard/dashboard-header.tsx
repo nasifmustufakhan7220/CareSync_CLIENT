@@ -56,9 +56,11 @@ function getInitials(user: DashboardHeaderUser): string {
 
 function getPageTitle(pathname: string, role: DashboardRole): string {
   const navigation = getDashboardNavigation(role);
-  const activeItem = navigation?.items.find(
-    (item) => item.href && (pathname === item.href || pathname.startsWith(`${item.href}/`)),
-  );
+  // Pick the most specific (longest) matching href, same rule as the sidebar,
+  // so "/dashboard/operator/my-patients" is not titled "Manage Schedule & Slots".
+  const activeItem = navigation?.items
+    .filter((item) => item.href && (pathname === item.href || pathname.startsWith(`${item.href}/`)))
+    .sort((a, b) => (b.href?.length ?? 0) - (a.href?.length ?? 0))[0];
   if (activeItem) return activeItem.label;
 
   // This route exists today but is intentionally not a sidebar destination.

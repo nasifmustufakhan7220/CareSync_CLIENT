@@ -1,0 +1,120 @@
+import { z } from "zod";
+
+import { clearBearerToken, getBearerToken } from "@/lib/api/auth-token";
+
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ?? "http://localhost:5000"
+).replace(/\/+$/, "");
+
+// The only three consultation progress values (mirrors the server rule).
+export const CONSULTATION_PROGRESS_VALUES = ["PENDING", "IN_PROGRESS", "COMPLETED"] as const;
+export type ConsultationProgress = (typeof CONSULTATION_PROGRESS_VALUES)[number];
+
+// Shape of one queue row returned by GET /api/v1/operator/queue.
+const queueItemSchema = z.object({
+  appointmentId: z.string(),
+  patientName: z.string(),
+  doctorName: z.string(),
+  appointmentDate: z.string(),
+  startTime: z.string(),
+  consultationMode: z.string(),
+  consultationProgress: z.enum(CONSULTATION_PROGRESS_VALUES),
+});
+
+const queueResponseSchema = z.object({
+  queue: z.array(queueItemSchema),
+});
+
+const updateProgressResponseSchema = z.object({
+  appointmentId: z.string(),
+  consultationProgress: z.enum(CONSULTATION_PROGRESS_VALUES),
+});
+
+export type OperatorQueueItem = z.infer<typeof queueItemSchema>;
+
+export class OperatorQueueApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "OperatorQueueApiError";
+    this.status = status;
+  }
+}
+
+// Picks a friendly message for each error status.
+function getErrorMessage(status: number, fallback: string): string {
+  switch (status) {
+    case 401:
+      return "Your session has expired. Please sign in again.";
+    case 403:
+      return "Only operators can view this page.";
+    case 404:
+      return "Appointment not found.";
+    default:
+      return fallback;
+  }
+}
+
+// Returns the signed-in operator's own patient queue.
+// No IDs are sent: the server finds the operator from the JWT.
+export async function getOperatorQueue(sessionUserId: string): Promise<OperatorQueueItem[]> {
+  const token = await getBearerToken(sessionUserId);
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/operator/queue`, {
+    method: "GET",
+    cache: "no-store",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    // A 401 means the token is expired or invalid; drop it so the next try fetches a new one.
+    if (response.status === 401) clearBearerToken();
+    throw new OperatorQueueApiError(
+      response.status,
+      getErrorMessage(response.status, "Could not load your patients. Please try again."),
+    );
+  }
+
+  const data = queueResponseSchema.parse(await response.json());
+  return data.queue;
+}
+
+// Changes the consultation progress of one appointment in the operator's queue.
+export async function updateConsultationProgress(
+  appointmentId: string,
+  consultationProgress: ConsultationProgress,
+  sessionUserId: string,
+): Promise<ConsultationProgress> {
+  const token = await getBearerToken(sessionUserId);
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/operator/queue/${encodeURIComponent(appointmentId)}/progress`,
+    {
+      method: "PATCH",
+      cache: "no-store",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ consultationProgress }),
+    },
+  );
+
+  if (!response.ok) {
+    if (response.status === 401) clearBearerToken();
+    throw new OperatorQueueApiError(
+      response.status,
+      getErrorMessage(response.status, "Could not update progress. Please try again."),
+    );
+  }
+
+  const data = updateProgressResponseSchema.parse(await response.json());
+  return data.consultationProgress;
+}
