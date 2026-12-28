@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { AuthTokenError, clearBearerToken, getBearerToken } from "@/lib/api/auth-token";
+import { licenseDocumentInfoSchema } from "@/lib/api/license-document";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_BETTER_AUTH_URL ?? "http://localhost:5000"
@@ -41,6 +42,7 @@ const userDetailsSchema = userItemSchema.extend({
       city: z.string().nullable(),
       experienceYears: z.number().nullable(),
       availability: z.array(z.string()),
+      licenseDocument: licenseDocumentInfoSchema.nullable(),
       missingFields: z.array(z.string()),
     })
     .nullable(),

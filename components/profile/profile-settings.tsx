@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { RotateCw } from "lucide-react";
 
 import { StateMessage } from "@/components/admin/user-display";
+import LicenseDocumentCard from "@/components/profile/license-document-card";
 import ProfileForm from "@/components/profile/profile-form";
 import { Button } from "@/components/ui/button";
 import { getProfile, getProfileErrorMessage, type Profile } from "@/lib/api/profile";
@@ -56,6 +57,14 @@ export default function ProfileSettings() {
         {profile && sessionUserId ? (
           <motion.div key="form" variants={fadeInVariants} initial="hidden" animate="visible" exit="hidden">
             <ProfileForm profile={profile} sessionUserId={sessionUserId} onSaved={handleSaved} />
+            {profile.doctor ? (
+              <LicenseDocumentCard
+                profile={profile}
+                sessionUserId={sessionUserId}
+                // Load the profile again: the application status may have changed.
+                onChanged={() => setReloadCount((count) => count + 1)}
+              />
+            ) : null}
           </motion.div>
         ) : error ? (
           <StateMessage key="error" title="Could not load your profile" message={error}>

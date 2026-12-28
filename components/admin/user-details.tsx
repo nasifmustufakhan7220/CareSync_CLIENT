@@ -20,6 +20,12 @@ import {
   type UserRole,
   type VerificationAction,
 } from "@/lib/api/admin-users";
+import { AuthTokenError } from "@/lib/api/auth-token";
+import {
+  describeLicenseDocument,
+  LicenseDocumentApiError,
+  openLicenseDocument,
+} from "@/lib/api/license-document";
 import { useSession } from "@/lib/auth-client";
 import { fadeInVariants, fadeUpVariants, MOTION_VIEWPORT_ONCE } from "@/lib/motion";
 
@@ -192,7 +198,12 @@ export default function UserDetails({ userId }: { userId: string }) {
           >
             <Summary user={user} />
             {user.operatorProfile ? (
-              <DoctorPanels user={user} profile={user.operatorProfile} onAction={setPending} />
+              <DoctorPanels
+                user={user}
+                profile={user.operatorProfile}
+                onAction={setPending}
+                sessionUserId={sessionUserId ?? ""}
+              />
             ) : null}
             {user.operatorProfile || user.permissions.canActivate ? (
               <AccountPanel user={user} onAction={setPending} />
@@ -283,9 +294,22 @@ function DoctorPanels({
   user,
   profile,
   onAction,
-}: PanelProps & { profile: NonNullable<AdminUserDetails["operatorProfile"]> }) {
+  sessionUserId,
+}: PanelProps & { profile: NonNullable<AdminUserDetails["operatorProfile"]>; sessionUserId: string }) {
   const { canApprove, canRejectOrCancel } = user.permissions;
   const review = (action: VerificationAction) => onAction(getReviewAction(user, action));
+
+  async function viewDocument() {
+    try {
+      await openLicenseDocument(sessionUserId, user.id);
+    } catch (error) {
+      toast.error(
+        error instanceof LicenseDocumentApiError || error instanceof AuthTokenError
+          ? error.message
+          : "Could not open the document. Please try again.",
+      );
+    }
+  }
 
   return (
     <>
@@ -306,6 +330,23 @@ function DoctorPanels({
           />
           <Field label="Available days" value={profile.availability.join(", ")} />
         </dl>
+
+        {/* The file is private: it is fetched with the admin's token, never from a public link. */}
+        <div className="mt-5 rounded-xl bg-muted/60 px-4 py-3">
+          <p className="text-sm font-medium text-foreground">Medical license document</p>
+          {profile.licenseDocument ? (
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <p className="text-sm text-muted-foreground">{describeLicenseDocument(profile.licenseDocument)}</p>
+              <Button size="sm" variant="outline" onClick={() => void viewDocument()}>
+                View document
+              </Button>
+            </div>
+          ) : (
+            <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
+              This doctor has not uploaded a license document.
+            </p>
+          )}
+        </div>
       </Panel>
 
       <Panel title="Verification">

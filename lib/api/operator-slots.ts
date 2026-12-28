@@ -186,3 +186,60 @@ export async function getOperatorSlots(
 
   return operatorSlotsResponseSchema.parse(await response.json());
 }
+
+const EDIT_FALLBACK_MESSAGES = {
+  validation: "Please check the date and times.",
+  other: "Could not save the slot. Please try again.",
+};
+
+const DELETE_FALLBACK_MESSAGES = {
+  validation: "Could not remove the slot. Please refresh the page.",
+  other: "Could not remove the slot. Please try again.",
+};
+
+// Shared by edit and remove: both work on one of the operator's own slots.
+async function sendSlotRequest(
+  slotId: string,
+  sessionUserId: string,
+  method: "PATCH" | "DELETE",
+  fallback: { validation: string; other: string },
+  payload?: CreateOperatorSlotInput,
+): Promise<void> {
+  const token = await getBearerToken(sessionUserId);
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/operator/slots/${encodeURIComponent(slotId)}`, {
+    method,
+    cache: "no-store",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+      ...(payload ? { "Content-Type": "application/json" } : {}),
+    },
+    body: payload ? JSON.stringify(payload) : undefined,
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) clearBearerToken();
+    if (response.status === 404) {
+      throw new OperatorSlotApiError(404, "This slot no longer exists. Please refresh the page.");
+    }
+    const body = await readErrorBody(response);
+    throw new OperatorSlotApiError(response.status, readErrorMessage(response.status, body, fallback));
+  }
+}
+
+// Changes the date, time or mode of an unbooked slot. The fee cannot be changed here.
+export function updateOperatorSlot(
+  slotId: string,
+  input: CreateOperatorSlotInput,
+  sessionUserId: string,
+): Promise<void> {
+  const payload = createOperatorSlotSchema.parse(input);
+  return sendSlotRequest(slotId, sessionUserId, "PATCH", EDIT_FALLBACK_MESSAGES, payload);
+}
+
+// Removes an unbooked slot.
+export function deleteOperatorSlot(slotId: string, sessionUserId: string): Promise<void> {
+  return sendSlotRequest(slotId, sessionUserId, "DELETE", DELETE_FALLBACK_MESSAGES);
+}

@@ -92,7 +92,14 @@ export default function OperatorDashboardPage() {
   return (
     <div className="space-y-8">
       <OperatorSlotForm sessionUserId={sessionUserId} onCreated={reloadSlots} />
-      <OperatorSlotList slots={slots} loading={loading} error={error} onRetry={reloadSlots} />
+      <OperatorSlotList
+        slots={slots}
+        loading={loading}
+        error={error}
+        onRetry={reloadSlots}
+        sessionUserId={sessionUserId}
+        onChanged={reloadSlots}
+      />
     </div>
   );
 }

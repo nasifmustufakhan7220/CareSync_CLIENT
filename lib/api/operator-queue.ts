@@ -127,3 +127,49 @@ export async function updateConsultationProgress(
   const data = updateProgressResponseSchema.parse(await response.json());
   return { consultationProgress: data.consultationProgress, bookingStatus: data.bookingStatus };
 }
+
+const patientDetailsSchema = z.object({
+  patient: z.object({
+    appointmentId: z.string(),
+    patientName: z.string(),
+    contactPhone: z.string(),
+    symptoms: z.string(),
+    medicalHistory: z.string(),
+    previousVisits: z.array(
+      z.object({ appointmentId: z.string(), appointmentDate: z.string(), startTime: z.string() }),
+    ),
+  }),
+});
+
+export type QueuePatientDetails = z.infer<typeof patientDetailsSchema>["patient"];
+
+// Symptoms and medical history the patient wrote when booking one of the
+// operator's own confirmed or completed appointments.
+export async function getQueuePatientDetails(
+  appointmentId: string,
+  sessionUserId: string,
+): Promise<QueuePatientDetails> {
+  const token = await getBearerToken(sessionUserId);
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/operator/queue/${encodeURIComponent(appointmentId)}/patient`,
+    {
+      method: "GET",
+      cache: "no-store",
+      credentials: "include",
+      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    if (response.status === 401) clearBearerToken();
+    throw new OperatorQueueApiError(
+      response.status,
+      response.status === 409
+        ? "Patient details are available after the appointment is confirmed."
+        : getErrorMessage(response.status, "Could not load the patient details. Please try again."),
+    );
+  }
+
+  return patientDetailsSchema.parse(await response.json()).patient;
+}

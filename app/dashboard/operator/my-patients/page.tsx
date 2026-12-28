@@ -6,6 +6,7 @@ import { RotateCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/ui/button";
+import PatientDetailsDialog from "@/components/patient-details-dialog";
 import PrescriptionDialog from "@/components/prescription-dialog";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { AuthTokenError } from "@/lib/api/auth-token";
@@ -66,6 +67,8 @@ export default function MyPatientsQueuePage() {
   const [completing, setCompleting] = useState<OperatorQueueItem | null>(null);
   // The appointment whose prescription form is open.
   const [prescribing, setPrescribing] = useState<OperatorQueueItem | null>(null);
+  // The appointment whose patient details (symptoms, medical history) are open.
+  const [viewing, setViewing] = useState<OperatorQueueItem | null>(null);
 
   // Fetches the queue. State changes only after the server answers.
   const fetchQueue = useCallback((userId: string) => {
@@ -180,7 +183,7 @@ export default function MyPatientsQueuePage() {
             // relative keeps the hidden (sr-only, absolutely positioned) labels inside this box.
             className="relative overflow-x-auto rounded-2xl border border-border bg-card shadow-sm"
           >
-            <table className="w-full min-w-260 text-left text-sm">
+            <table className="w-full min-w-290 text-left text-sm">
               <caption className="sr-only">Your patient queue</caption>
               <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                 <tr>
@@ -192,6 +195,7 @@ export default function MyPatientsQueuePage() {
                   <th scope="col" className="px-4 py-3 font-medium">Booking Status</th>
                   <th scope="col" className="px-4 py-3 font-medium">Payment Status</th>
                   <th scope="col" className="px-4 py-3 font-medium">Consultation Progress</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Patient Details</th>
                   <th scope="col" className="px-4 py-3 font-medium">Prescription</th>
                 </tr>
               </thead>
@@ -246,6 +250,23 @@ export default function MyPatientsQueuePage() {
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
+                      {/* Symptoms and medical history: only for paid (Confirmed) or Completed appointments. */}
+                      {item.bookingStatus === "Confirmed" || item.bookingStatus === "Completed" ? (
+                        <motion.button
+                          type="button"
+                          onClick={() => setViewing(item)}
+                          whileHover={MOTION_INTERACTION_HOVER}
+                          whileTap={MOTION_INTERACTION_TAP}
+                          aria-label={`View symptoms and medical history of ${item.patientName} on ${item.appointmentDate}`}
+                          className={buttonVariants({ variant: "outline", size: "sm" })}
+                        >
+                          View
+                        </motion.button>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
                       {/* Same rule as the server: only paid (Confirmed) or Completed appointments. */}
                       {item.bookingStatus === "Confirmed" || item.bookingStatus === "Completed" ? (
                         <motion.button
@@ -281,6 +302,16 @@ export default function MyPatientsQueuePage() {
         }}
         onClose={() => setCompleting(null)}
       />
+
+      {viewing && (
+        <PatientDetailsDialog
+          key={viewing.appointmentId}
+          appointmentId={viewing.appointmentId}
+          patientName={viewing.patientName}
+          sessionUserId={sessionUserId}
+          onClose={() => setViewing(null)}
+        />
+      )}
 
       {prescribing && (
         <PrescriptionDialog

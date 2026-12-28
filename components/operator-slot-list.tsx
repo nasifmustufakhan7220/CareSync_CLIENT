@@ -1,10 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Pencil, RotateCw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
+import OperatorSlotEditDialog from "@/components/operator-slot-edit-dialog";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
+import { AuthTokenError } from "@/lib/api/auth-token";
 
 import { buttonVariants } from "@/components/ui/button";
-import type { OperatorSlotListItem } from "@/lib/api/operator-slots";
+import {
+  deleteOperatorSlot,
+  OperatorSlotApiError,
+  type OperatorSlotListItem,
+} from "@/lib/api/operator-slots";
 import {
   fadeInVariants,
   fadeUpVariants,
@@ -25,6 +35,9 @@ export interface OperatorSlotListProps {
   // A readable message to show when loading failed, or null when there is no error.
   error: string | null;
   onRetry: () => void;
+  sessionUserId: string;
+  // Called after a slot was changed or removed, so the page reloads the list.
+  onChanged: () => void;
 }
 
 // Readable labels for the two documented consultation modes.
@@ -69,9 +82,38 @@ function StateMessage({
   );
 }
 
-// Presentational list of the operator's slots: summary counts plus a table.
-// Data fetching lives in the parent page; this component only displays props.
-export default function OperatorSlotList({ slots, loading, error, onRetry }: OperatorSlotListProps) {
+// List of the operator's slots: summary counts plus a table with edit and remove.
+// Loading the list lives in the parent page.
+export default function OperatorSlotList({
+  slots,
+  loading,
+  error,
+  onRetry,
+  sessionUserId,
+  onChanged,
+}: OperatorSlotListProps) {
+  // The slot whose edit form is open, and the slot waiting for "Are you sure?".
+  const [editing, setEditing] = useState<OperatorSlotListItem | null>(null);
+  const [removing, setRemoving] = useState<OperatorSlotListItem | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
+
+  async function handleRemove() {
+    if (!removing) return;
+    setRemoveBusy(true);
+    try {
+      await deleteOperatorSlot(removing.id, sessionUserId);
+      toast.success("Slot removed.");
+    } catch (failure) {
+      const isKnown = failure instanceof OperatorSlotApiError || failure instanceof AuthTokenError;
+      toast.error(isKnown ? failure.message : "Could not remove the slot. Please try again.");
+    } finally {
+      setRemoveBusy(false);
+      setRemoving(null);
+      // Show what the server has now, also after an error.
+      onChanged();
+    }
+  }
+
   // Counts come only from the received data. "Other" is every slot that is not Available.
   const totalCount = slots.length;
   const availableCount = slots.filter((slot) => slot.status === "Available").length;
@@ -197,22 +239,24 @@ export default function OperatorSlotList({ slots, loading, error, onRetry }: Ope
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          {/* Edit and delete APIs do not exist yet, so both buttons stay disabled. */}
+                          {/* A booked slot cannot be changed; the server checks this again. */}
                           <div className="flex justify-end gap-1">
                             <button
                               type="button"
-                              disabled
-                              aria-label={`Edit slot on ${slot.date} ${formatTimeRange(slot)} (not available yet)`}
-                              title="Editing slots is not available yet"
+                              disabled={slot.status !== "Available"}
+                              onClick={() => setEditing(slot)}
+                              aria-label={`Edit slot on ${slot.date} ${formatTimeRange(slot)}`}
+                              title={slot.status === "Available" ? "Edit slot" : "A booked slot cannot be changed"}
                               className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
                             >
                               <Pencil aria-hidden="true" />
                             </button>
                             <button
                               type="button"
-                              disabled
-                              aria-label={`Delete slot on ${slot.date} ${formatTimeRange(slot)} (not available yet)`}
-                              title="Deleting slots is not available yet"
+                              disabled={slot.status !== "Available"}
+                              onClick={() => setRemoving(slot)}
+                              aria-label={`Remove slot on ${slot.date} ${formatTimeRange(slot)}`}
+                              title={slot.status === "Available" ? "Remove slot" : "A booked slot cannot be removed"}
                               className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
                             >
                               <Trash2 aria-hidden="true" />
@@ -228,6 +272,35 @@ export default function OperatorSlotList({ slots, loading, error, onRetry }: Ope
           </motion.div>
         )}
       </AnimatePresence>
+
+      {editing && (
+        <OperatorSlotEditDialog
+          key={editing.id}
+          slot={editing}
+          sessionUserId={sessionUserId}
+          onSaved={() => {
+            setEditing(null);
+            toast.success("Slot updated.");
+            onChanged();
+          }}
+          onClose={() => setEditing(null)}
+        />
+      )}
+
+      <ConfirmDialog
+        open={removing !== null}
+        title="Remove this slot?"
+        description={
+          removing
+            ? `The slot on ${removing.date}, ${formatTimeRange(removing)} will be deleted. Patients will no longer see it.`
+            : ""
+        }
+        confirmLabel="Remove slot"
+        destructive
+        busy={removeBusy}
+        onConfirm={() => void handleRemove()}
+        onClose={() => setRemoving(null)}
+      />
     </section>
   );
 }

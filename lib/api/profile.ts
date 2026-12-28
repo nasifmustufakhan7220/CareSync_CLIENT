@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { AuthTokenError, clearBearerToken, getBearerToken } from "@/lib/api/auth-token";
+import { licenseDocumentInfoSchema } from "@/lib/api/license-document";
 import type { OperatorFieldsInput } from "@/lib/validation/register.schema";
 
 const API_BASE_URL = (
@@ -26,6 +27,8 @@ const profileSchema = z.object({
     })
     .nullable(),
   applicationStatus: z.enum(["PENDING", "ACCEPTED", "REJECTED", "CANCELLED"]).nullable(),
+  // The operator's uploaded medical license file, or null.
+  licenseDocument: licenseDocumentInfoSchema.nullable(),
 });
 
 export type Profile = z.infer<typeof profileSchema>;
