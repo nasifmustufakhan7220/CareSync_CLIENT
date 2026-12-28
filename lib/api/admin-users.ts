@@ -32,6 +32,7 @@ const usersResponseSchema = z.object({
 });
 
 const userDetailsSchema = userItemSchema.extend({
+  updatedAt: z.string().nullable(),
   operatorProfile: z
     .object({
       bmdcLicenseNumber: z.string().nullable(),
@@ -80,7 +81,7 @@ export function getAdminErrorMessage(error: unknown, fallback: string): string {
 async function adminRequest(
   sessionUserId: string,
   path: string,
-  body?: Record<string, string>,
+  body?: Record<string, string | null>,
 ): Promise<unknown> {
   const token = await getBearerToken(sessionUserId);
 
@@ -135,9 +136,11 @@ export async function reviewOperator(
   sessionUserId: string,
   userId: string,
   action: VerificationAction,
+  // From the details on screen; the server refuses if the user changed since then.
+  updatedAt: string | null,
 ): Promise<AdminUserDetails> {
   const path = `/${encodeURIComponent(userId)}/verification`;
-  return userDetailsSchema.parse(await adminRequest(sessionUserId, path, { action }));
+  return userDetailsSchema.parse(await adminRequest(sessionUserId, path, { action, updatedAt }));
 }
 
 export async function setAccountStatus(

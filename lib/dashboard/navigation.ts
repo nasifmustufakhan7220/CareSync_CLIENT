@@ -51,7 +51,7 @@ export const DASHBOARD_NAVIGATION: Record<DashboardRole, DashboardNavigation> = 
         href: "/dashboard/patient/payment-history",
         icon: CreditCard,
       },
-      { label: "Profile Settings", href: null, icon: UserRound },
+      { label: "Profile Settings", href: "/dashboard/profile", icon: UserRound },
     ],
   },
   OPERATOR: {
@@ -69,7 +69,7 @@ export const DASHBOARD_NAVIGATION: Record<DashboardRole, DashboardNavigation> = 
         icon: UsersRound,
       },
       { label: "Analytics & Earnings", href: null, icon: ChartNoAxesCombined },
-      { label: "Profile Settings", href: null, icon: UserRound },
+      { label: "Profile Settings", href: "/dashboard/profile", icon: UserRound },
     ],
   },
   ADMIN: {
@@ -83,7 +83,7 @@ export const DASHBOARD_NAVIGATION: Record<DashboardRole, DashboardNavigation> = 
       },
       { label: "Global Overview Analytics", href: null, icon: ChartPie },
       { label: "Transaction Audit", href: null, icon: ReceiptText },
-      { label: "Profile Settings", href: null, icon: Settings },
+      { label: "Profile Settings", href: "/dashboard/profile", icon: Settings },
     ],
   },
 };

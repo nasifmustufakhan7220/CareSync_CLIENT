@@ -50,7 +50,7 @@ function formatDate(value: string | null): string {
 }
 
 function getReviewAction(user: AdminUserDetails, action: VerificationAction): PendingAction {
-  const run = (sessionUserId: string) => reviewOperator(sessionUserId, user.id, action);
+  const run = (sessionUserId: string) => reviewOperator(sessionUserId, user.id, action, user.updatedAt);
   switch (action) {
     case "APPROVE":
       return {
@@ -64,7 +64,7 @@ function getReviewAction(user: AdminUserDetails, action: VerificationAction): Pe
     case "REJECT":
       return {
         title: `Reject ${user.name}?`,
-        description: "Verification and application both become Rejected. This cannot be undone from this page.",
+        description: "Verification and application both become Rejected. The doctor can correct the profile and apply again.",
         confirmLabel: "Reject",
         successMessage: "Application rejected.",
         destructive: true,
@@ -73,7 +73,7 @@ function getReviewAction(user: AdminUserDetails, action: VerificationAction): Pe
     case "CANCEL":
       return {
         title: `Cancel the application of ${user.name}?`,
-        description: "Verification and application both become Cancelled. This cannot be undone from this page.",
+        description: "Verification and application both become Cancelled. The doctor can correct the profile and apply again.",
         confirmLabel: "Cancel application",
         successMessage: "Application cancelled.",
         destructive: true,

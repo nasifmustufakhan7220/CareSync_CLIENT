@@ -230,16 +230,15 @@ export default function DashboardHeader({
                 </nav>
               </div>
               <div className="border-t border-border p-2">
-                <div
+                <Link
+                  href="/dashboard/profile"
                   role="menuitem"
-                  aria-disabled="true"
-                  title="Profile settings are not available yet"
-                  className="flex min-h-10 cursor-not-allowed items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-muted-foreground/70"
+                  onClick={() => setProfileOpen(false)}
+                  className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <Settings className="size-4" aria-hidden="true" />
+                  <Settings className="size-4 text-muted-foreground" aria-hidden="true" />
                   <span>Profile Settings</span>
-                  <span className="ml-auto text-[10px]">Unavailable</span>
-                </div>
+                </Link>
               </div>
             </motion.div>
           ) : null}
