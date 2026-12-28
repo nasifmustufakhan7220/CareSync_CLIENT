@@ -53,7 +53,7 @@ export async function getBearerToken(sessionUserId: string): Promise<string> {
     clearBearerToken();
     const message =
       response.status === 403
-        ? "Your account is suspended. Please contact support."
+        ? "Your account is deactivated. Please contact support."
         : "Your session has expired. Please sign in again.";
     throw new AuthTokenError(response.status, message);
   }

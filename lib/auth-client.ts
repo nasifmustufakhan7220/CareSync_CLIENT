@@ -22,10 +22,11 @@ export const authClient = createAuthClient({
         city: { type: "string", required: false },
         // Returned as session data, but assigned only by the server.
         status: {
-          type: ["PENDING", "ACCEPTED", "REJECTED", "SUSPENDED"],
+          type: ["PENDING", "ACCEPTED", "REJECTED", "CANCELLED"],
           required: false,
           input: false,
         },
+        accountStatus: { type: ["ACTIVE", "INACTIVE"], required: false, input: false },
       },
     }),
   ],

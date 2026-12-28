@@ -78,7 +78,7 @@ export const DASHBOARD_NAVIGATION: Record<DashboardRole, DashboardNavigation> = 
       { label: "Dashboard Overview", href: null, icon: LayoutDashboard },
       {
         label: "Doctor Verification & Management",
-        href: null,
+        href: "/dashboard/admin/users",
         icon: BadgeCheck,
       },
       { label: "Global Overview Analytics", href: null, icon: ChartPie },
