@@ -50,6 +50,7 @@ const userDetailsSchema = userItemSchema.extend({
   permissions: z.object({
     canApprove: z.boolean(),
     canRejectOrCancel: z.boolean(),
+    canRemoveBadge: z.boolean(),
     canActivate: z.boolean(),
     canDeactivate: z.boolean(),
     canChangeRole: z.boolean(),
@@ -60,7 +61,7 @@ export type UserRole = (typeof USER_ROLES)[number];
 export type AdminUserItem = z.infer<typeof userItemSchema>;
 export type AdminUsersPage = z.infer<typeof usersResponseSchema>;
 export type AdminUserDetails = z.infer<typeof userDetailsSchema>;
-export type VerificationAction = "APPROVE" | "REJECT" | "CANCEL";
+export type VerificationAction = "APPROVE" | "REJECT" | "CANCEL" | "REVOKE";
 
 export class AdminUsersApiError extends Error {
   readonly status: number;

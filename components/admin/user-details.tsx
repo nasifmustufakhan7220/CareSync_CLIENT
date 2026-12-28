@@ -85,6 +85,16 @@ function getReviewAction(user: AdminUserDetails, action: VerificationAction): Pe
         destructive: true,
         run,
       };
+    case "REVOKE":
+      return {
+        title: `Remove the verified badge of ${user.name}?`,
+        description:
+          "Verification and application both go back to Pending. The doctor disappears from public listings and cannot be booked until you approve again. Existing appointments stay as they are.",
+        confirmLabel: "Remove badge",
+        successMessage: "Verified badge removed.",
+        destructive: true,
+        run,
+      };
   }
 }
 
@@ -296,7 +306,7 @@ function DoctorPanels({
   onAction,
   sessionUserId,
 }: PanelProps & { profile: NonNullable<AdminUserDetails["operatorProfile"]>; sessionUserId: string }) {
-  const { canApprove, canRejectOrCancel } = user.permissions;
+  const { canApprove, canRejectOrCancel, canRemoveBadge } = user.permissions;
   const review = (action: VerificationAction) => onAction(getReviewAction(user, action));
 
   async function viewDocument() {
@@ -374,6 +384,16 @@ function DoctorPanels({
                 Cancel application
               </Button>
             </div>
+          </>
+        ) : canRemoveBadge ? (
+          <>
+            <p className="mt-3 text-sm text-muted-foreground">
+              This doctor has the verified badge. Removing it sends the application back to pending review,
+              where you can approve it again.
+            </p>
+            <Button size="lg" variant="destructive" className="mt-4" onClick={() => review("REVOKE")}>
+              Remove verified badge
+            </Button>
           </>
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">This application has already been reviewed.</p>
