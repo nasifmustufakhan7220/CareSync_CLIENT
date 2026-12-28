@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   CalendarClock,
   CalendarDays,
+  CalendarX2,
   ChartNoAxesCombined,
   ChartPie,
   CreditCard,
@@ -39,6 +40,11 @@ export const DASHBOARD_NAVIGATION: Record<DashboardRole, DashboardNavigation> = 
         label: "My Appointments",
         href: "/dashboard/patient/my-appointments",
         icon: CalendarDays,
+      },
+      {
+        label: "Cancel Appointment",
+        href: "/dashboard/patient/cancel-appointment",
+        icon: CalendarX2,
       },
       {
         label: "Payment History",

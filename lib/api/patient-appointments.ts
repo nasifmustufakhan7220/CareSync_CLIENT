@@ -85,6 +85,36 @@ export async function getPatientAppointments(sessionUserId: string): Promise<Pat
   return data.appointments;
 }
 
+// Returns the signed-in patient's own Cancelled appointments.
+// The server filters by owner (from the JWT) and status; nothing is sent from here.
+export async function getPatientCancelledAppointments(
+  sessionUserId: string,
+): Promise<PatientAppointment[]> {
+  const token = await getBearerToken(sessionUserId);
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/patient/appointments/cancelled`, {
+    method: "GET",
+    cache: "no-store",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) clearBearerToken();
+    throw new PatientAppointmentApiError(
+      response.status,
+      getErrorMessage(response.status, "Could not load your cancelled appointments. Please try again."),
+    );
+  }
+
+  // Same response shape as the active list, so the same schema is reused.
+  const data = appointmentsResponseSchema.parse(await response.json());
+  return data.appointments;
+}
+
 // Cancels one of the patient's own appointments. The server checks ownership,
 // status and payment; this function only sends the request.
 export async function cancelPatientAppointment(
