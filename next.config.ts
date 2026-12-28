@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
     return [
       { source: "/api/auth/:path*", destination: `${API_PROXY_TARGET}/api/auth/:path*` },
       { source: "/api/v1/:path*", destination: `${API_PROXY_TARGET}/api/v1/:path*` },
+      // The paths the assignment names without "/v1"; the server answers them the same way.
+      { source: "/api/analytics/:path*", destination: `${API_PROXY_TARGET}/api/analytics/:path*` },
+      { source: "/api/appointments/:path*", destination: `${API_PROXY_TARGET}/api/appointments/:path*` },
+      { source: "/api/slots/:path*", destination: `${API_PROXY_TARGET}/api/slots/:path*` },
+      { source: "/api/admin/:path*", destination: `${API_PROXY_TARGET}/api/admin/:path*` },
     ];
   },
   images: {

@@ -5,7 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { AlertTriangle, ChevronDown, LayoutDashboard, LogOut, Menu, User, X } from "lucide-react"
+import { AlertTriangle, CalendarCheck, ChevronDown, LayoutDashboard, LogOut, Menu, User, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { signOut, useSession } from "@/lib/auth-client"
@@ -53,6 +53,14 @@ function getDashboardHref(role: string | undefined) {
   return "/dashboard/patient/my-appointments"
 }
 
+// "My Appointments" for patients and "Schedule Queue" for doctors.
+// Admins have neither page, so they get no extra menu item.
+function getScheduleLink(role: string | undefined) {
+  if (role === "ADMIN") return null
+  if (role === "OPERATOR") return { label: "Schedule Queue", href: "/dashboard/operator/my-patients" }
+  return { label: "My Appointments", href: "/dashboard/patient/my-appointments" }
+}
+
 function getRoleLabel(role: string | undefined) {
   if (role === "ADMIN") return "Admin"
   if (role === "OPERATOR") return "Doctor / Operator"
@@ -92,6 +100,7 @@ const profileMenuItemClassName =
 
 // Desktop profile dropdown: trigger + animated menu with dashboard, profile, and logout.
 function ProfileDropdown({ user }: { user: NavbarUser }) {
+  const scheduleLink = getScheduleLink(user.role)
   const pathname = usePathname()
   const router = useRouter()
   const shouldReduceMotion = useReducedMotion()
@@ -196,11 +205,17 @@ function ProfileDropdown({ user }: { user: NavbarUser }) {
                 className={profileMenuItemClassName}
               >
                 <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
-                My Dashboard
+                Dashboard
               </Link>
+              {scheduleLink && (
+                <Link href={scheduleLink.href} role="menuitem" className={profileMenuItemClassName}>
+                  <CalendarCheck className="size-4 shrink-0" aria-hidden="true" />
+                  {scheduleLink.label}
+                </Link>
+              )}
               <Link href="/dashboard/profile" role="menuitem" className={profileMenuItemClassName}>
                 <User className="size-4 shrink-0" aria-hidden="true" />
-                My Profile
+                Profile Settings
               </Link>
               <div className="my-2 border-t border-care-border" aria-hidden="true" />
               <button
@@ -222,6 +237,7 @@ function ProfileDropdown({ user }: { user: NavbarUser }) {
 
 // Mobile authenticated section: user row plus full-width menu actions (no dropdown overflow risk).
 function MobileUserActions({ user, onNavigate }: { user: NavbarUser; onNavigate?: () => void }) {
+  const scheduleLink = getScheduleLink(user.role)
   const router = useRouter()
 
   async function handleSignOut() {
@@ -258,11 +274,17 @@ function MobileUserActions({ user, onNavigate }: { user: NavbarUser; onNavigate?
       </div>
       <Link href={getDashboardHref(user.role)} onClick={onNavigate} className={mobileItemClassName}>
         <LayoutDashboard className="size-5 shrink-0" aria-hidden="true" />
-        My Dashboard
+        Dashboard
       </Link>
+      {scheduleLink && (
+        <Link href={scheduleLink.href} onClick={onNavigate} className={mobileItemClassName}>
+          <CalendarCheck className="size-5 shrink-0" aria-hidden="true" />
+          {scheduleLink.label}
+        </Link>
+      )}
       <Link href="/dashboard/profile" onClick={onNavigate} className={mobileItemClassName}>
         <User className="size-5 shrink-0" aria-hidden="true" />
-        My Profile
+        Profile Settings
       </Link>
       <button type="button" onClick={handleSignOut} className={cn(mobileItemClassName, "text-care-primary")}>
         <LogOut className="size-5 shrink-0" aria-hidden="true" />
