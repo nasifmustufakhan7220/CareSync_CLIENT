@@ -105,9 +105,8 @@ function getBookingErrorMessage(status: number): string {
   }
 }
 
-// Creates the pending appointment and returns the Stripe checkout URL.
-// Auth uses the existing Better Auth cookie session; Bearer JWT transport will be
-// aligned here once the backend booking contract is approved (D-023).
+// Creates the pending appointment. startPayment (lib/api/payments.ts) then opens
+// the SSLCommerz page for it.
 export async function createBooking(
   sessionUserId: string,
   input: CreateBookingRequest

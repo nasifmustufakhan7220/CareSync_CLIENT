@@ -29,6 +29,7 @@ import {
   createBooking,
   fetchAvailableSlots,
 } from "@/lib/api/doctor-profile"
+import { startPayment } from "@/lib/api/payments"
 import { useSession } from "@/lib/auth-client"
 import {
   avatarRevealVariants,
@@ -432,7 +433,7 @@ function BookingPanel({
     isSubmittingRef.current = true
     setSubmitState("submitting")
     try {
-       await createBooking(session.user.id,{
+      const booking = await createBooking(session.user.id, {
         slotId: selectedSlot.id,
         consultationMode: selectedSlot.mode,
         contactPhone,
@@ -440,9 +441,17 @@ function BookingPanel({
         medicalHistory,
       })
       setSubmitState("success")
-      toast.success("Booking created. Redirecting to secure payment...")
       setReloadKey((value) => value + 1)
-      // window.location.assign(result.checkoutUrl)
+      try {
+        const checkoutUrl = await startPayment(booking.appointmentId, session.user.id)
+        toast.success("Booking created. Redirecting to secure payment...")
+        window.location.assign(checkoutUrl)
+      } catch (error) {
+        // The booking is saved, so only the payment has to be tried again.
+        const reason = error instanceof Error ? error.message : "Could not start the payment."
+        toast.warning(`Booking created, but payment did not start. ${reason}`)
+        router.push("/dashboard/patient/my-appointments")
+      }
     } catch (error) {
       const message =
         error instanceof Error

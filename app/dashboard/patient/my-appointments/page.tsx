@@ -12,6 +12,7 @@ import {
   PatientAppointmentApiError,
   type PatientAppointment,
 } from "@/lib/api/patient-appointments";
+import { PaymentApiError, startPayment } from "@/lib/api/payments";
 import { useSession } from "@/lib/auth-client";
 import {
   fadeInVariants,
@@ -38,10 +39,21 @@ const STATUS_BADGE_CLASSES: Record<string, string> = {
 };
 
 function getErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof PatientAppointmentApiError || error instanceof AuthTokenError) {
+  if (
+    error instanceof PatientAppointmentApiError ||
+    error instanceof PaymentApiError ||
+    error instanceof AuthTokenError
+  ) {
     return error.message;
   }
   return fallback;
+}
+
+// "14:35" in Asia/Dhaka, the time zone used across this page.
+function formatDhakaTime(isoDate: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "Asia/Dhaka" }).format(
+    new Date(isoDate),
+  );
 }
 
 // The patient's own appointments. DashboardShell already blocks other roles;
@@ -54,10 +66,11 @@ export default function MyAppointmentsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Which row is asking "Are you sure?", which row is being cancelled, and the last cancel error.
+  // Which row is asking "Are you sure?", which row is being cancelled, and the last cancel or payment error.
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
-  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [payingId, setPayingId] = useState<string | null>(null);
 
   // Fetches the list. State changes only after the server answers.
   const fetchAppointments = useCallback((userId: string) => {
@@ -90,16 +103,32 @@ export default function MyAppointmentsPage() {
     if (!sessionUserId) return;
 
     setCancellingId(appointmentId);
-    setCancelError(null);
+    setActionError(null);
     try {
       await cancelPatientAppointment(appointmentId, sessionUserId);
       setConfirmingId(null);
       // Reload so the status and canCancel come straight from the server.
       fetchAppointments(sessionUserId);
     } catch (error) {
-      setCancelError(getErrorMessage(error, "Could not cancel the appointment. Please try again."));
+      setActionError(getErrorMessage(error, "Could not cancel the appointment. Please try again."));
     } finally {
       setCancellingId(null);
+    }
+  }
+
+  // Opens the SSLCommerz page. The button stays disabled until the browser leaves.
+  async function handlePay(appointmentId: string) {
+    if (!sessionUserId) return;
+
+    setPayingId(appointmentId);
+    setActionError(null);
+    try {
+      window.location.assign(await startPayment(appointmentId, sessionUserId));
+    } catch (error) {
+      setActionError(getErrorMessage(error, "Could not start the payment. Please try again."));
+      setPayingId(null);
+      // The appointment may have expired or been paid meanwhile.
+      fetchAppointments(sessionUserId);
     }
   }
 
@@ -117,9 +146,9 @@ export default function MyAppointmentsPage() {
       </motion.div>
 
       <AnimatePresence>
-        {cancelError && (
+        {actionError && (
           <motion.p
-            key="cancel-error"
+            key="action-error"
             role="alert"
             variants={fadeInVariants}
             initial="hidden"
@@ -127,7 +156,7 @@ export default function MyAppointmentsPage() {
             exit="hidden"
             className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
           >
-            {cancelError}
+            {actionError}
           </motion.p>
         )}
       </AnimatePresence>
@@ -203,9 +232,27 @@ export default function MyAppointmentsPage() {
                       >
                         {item.appointmentStatus || "—"}
                       </span>
+                      {item.canPay && item.paymentDueAt && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Pay before {formatDhakaTime(item.paymentDueAt)}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-2">
+                        {item.canPay && confirmingId !== item.appointmentId && (
+                          <motion.button
+                            type="button"
+                            onClick={() => handlePay(item.appointmentId)}
+                            disabled={payingId !== null}
+                            whileHover={MOTION_INTERACTION_HOVER}
+                            whileTap={MOTION_INTERACTION_TAP}
+                            aria-label={`Pay for appointment with ${item.doctorName} on ${item.appointmentDate}`}
+                            className={buttonVariants({ size: "sm" })}
+                          >
+                            {payingId === item.appointmentId ? "Opening…" : "Pay now"}
+                          </motion.button>
+                        )}
                         {!item.canCancel ? (
                           <span className="text-xs text-muted-foreground">—</span>
                         ) : confirmingId === item.appointmentId ? (
@@ -236,7 +283,7 @@ export default function MyAppointmentsPage() {
                           <motion.button
                             type="button"
                             onClick={() => {
-                              setCancelError(null);
+                              setActionError(null);
                               setConfirmingId(item.appointmentId);
                             }}
                             whileHover={MOTION_INTERACTION_HOVER}

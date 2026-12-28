@@ -18,6 +18,9 @@ const appointmentSchema = z.object({
   consultationMode: z.string(),
   appointmentStatus: z.string(),
   canCancel: z.boolean(),
+  // True while the appointment can still be paid online, until paymentDueAt.
+  canPay: z.boolean(),
+  paymentDueAt: z.string().nullable(),
 });
 
 const appointmentsResponseSchema = z.object({
